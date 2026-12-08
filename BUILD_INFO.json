@@ -1,0 +1,15 @@
+{
+  "name": "TERA",
+  "version": "0.1.0",
+  "date": "2026-11-26",
+  "deployment": "local pilot source package",
+  "backend_tests_passed": 21,
+  "frontend_build": "passed",
+  "http_integration": "passed",
+  "browser_visual_qa": "not performed",
+  "docker_runtime_test": "not performed",
+  "next": "16.4.6",
+  "react": "19.3.1",
+  "mapping": "local keyword matching, human review required",
+  "cmms": "CSV import; live API connector not configured"
+}

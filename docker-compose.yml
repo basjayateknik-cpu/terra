@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tera
+      POSTGRES_USER: tera
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Jalankan python setup_tera.py}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tera"]
+      interval: 5s
+      retries: 15
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://tera:${POSTGRES_PASSWORD}@db:5432/tera
+      REDIS_URL: redis://redis:6379/0
+      TASKS_EAGER: "0"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/backend/private_uploads
+  worker:
+    build: ./backend
+    command: ["celery", "-A", "config", "worker", "--loglevel=info", "--concurrency=2"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://tera:${POSTGRES_PASSWORD}@db:5432/tera
+      REDIS_URL: redis://redis:6379/0
+      TASKS_EAGER: "0"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/backend/private_uploads
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+volumes:
+  postgres_data:
+  redis_data:
+  uploads:

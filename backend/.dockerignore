@@ -1,0 +1,5 @@
+db.sqlite3
+private_uploads
+staticfiles
+__pycache__
+**/__pycache__

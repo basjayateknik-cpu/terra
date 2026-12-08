@@ -1,0 +1,1225 @@
+{
+  "competencies": [
+    {
+      "code": "C01",
+      "name": "Identifikasi bahaya dan pelaporan kondisi tidak aman",
+      "domain": "Dasar",
+      "standards": {
+        "Chief": 4,
+        "Deputy Chief": 4,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 3,
+        "Admin engineering": 2,
+        "Admin logistik": 2,
+        "Drafter": 2
+      }
+    },
+    {
+      "code": "C02",
+      "name": "Izin kerja dan isolasi energi sesuai kewenangan",
+      "domain": "Dasar",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 3,
+        "Admin engineering": 1,
+        "Admin logistik": 1,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "C03",
+      "name": "Respons darurat dan eskalasi",
+      "domain": "Dasar",
+      "standards": {
+        "Chief": 4,
+        "Deputy Chief": 4,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 2,
+        "Admin engineering": 2,
+        "Admin logistik": 2,
+        "Drafter": 2
+      }
+    },
+    {
+      "code": "C04",
+      "name": "Komunikasi dan pelayanan pengguna gedung",
+      "domain": "Dasar",
+      "standards": {
+        "Chief": 4,
+        "Deputy Chief": 4,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 2,
+        "Admin engineering": 3,
+        "Admin logistik": 2,
+        "Drafter": 2
+      }
+    },
+    {
+      "code": "C05",
+      "name": "Serah terima dan koordinasi pekerjaan",
+      "domain": "Dasar",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 3,
+        "Admin engineering": 2,
+        "Admin logistik": 2,
+        "Drafter": 2
+      }
+    },
+    {
+      "code": "C06",
+      "name": "Penggunaan CMMS dan integritas catatan",
+      "domain": "Dasar",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 3,
+        "Admin engineering": 3,
+        "Admin logistik": 3,
+        "Drafter": 2
+      }
+    },
+    {
+      "code": "C07",
+      "name": "Etika, disiplin dan kerahasiaan informasi",
+      "domain": "Dasar",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 3,
+        "Admin engineering": 3,
+        "Admin logistik": 3,
+        "Drafter": 3
+      }
+    },
+    {
+      "code": "C08",
+      "name": "Pelaporan insiden dan kondisi abnormal",
+      "domain": "Dasar",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 2,
+        "Admin engineering": 3,
+        "Admin logistik": 2,
+        "Drafter": 2
+      }
+    },
+    {
+      "code": "C09",
+      "name": "Pemeriksaan mutu hasil pekerjaan",
+      "domain": "Dasar",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 3,
+        "Admin engineering": 3,
+        "Admin logistik": 3,
+        "Drafter": 3
+      }
+    },
+    {
+      "code": "T01",
+      "name": "Pembacaan gambar dan identifikasi aset",
+      "domain": "Teknis",
+      "standards": {
+        "Chief": 2,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 2,
+        "Admin engineering": 2,
+        "Admin logistik": 2,
+        "Drafter": 4
+      }
+    },
+    {
+      "code": "T02",
+      "name": "Pemeliharaan preventif sesuai prosedur",
+      "domain": "Teknis",
+      "standards": {
+        "Chief": 2,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 3,
+        "Admin engineering": 1,
+        "Admin logistik": 1,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "T03",
+      "name": "Diagnosis gangguan sesuai bidang",
+      "domain": "Teknis",
+      "standards": {
+        "Chief": 2,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 4,
+        "Teknisi": 3,
+        "Admin engineering": 0,
+        "Admin logistik": 0,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "T04",
+      "name": "Operasi dan pemeliharaan HVAC",
+      "domain": "Teknis",
+      "standards": {
+        "Chief": 2,
+        "Deputy Chief": 2,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 4,
+        "Teknisi": 3,
+        "Admin engineering": 0,
+        "Admin logistik": 0,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "T05",
+      "name": "Operasi dan pemeliharaan elektrikal",
+      "domain": "Teknis",
+      "standards": {
+        "Chief": 2,
+        "Deputy Chief": 2,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 4,
+        "Teknisi": 3,
+        "Admin engineering": 0,
+        "Admin logistik": 0,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "T06",
+      "name": "Operasi dan pemeliharaan plumbing",
+      "domain": "Teknis",
+      "standards": {
+        "Chief": 2,
+        "Deputy Chief": 2,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 4,
+        "Teknisi": 3,
+        "Admin engineering": 0,
+        "Admin logistik": 0,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "T07",
+      "name": "Pemeriksaan sistem proteksi kebakaran",
+      "domain": "Teknis",
+      "standards": {
+        "Chief": 2,
+        "Deputy Chief": 2,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 4,
+        "Teknisi": 3,
+        "Admin engineering": 0,
+        "Admin logistik": 0,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "T08",
+      "name": "Pemantauan BMS dan interpretasi alarm",
+      "domain": "Teknis",
+      "standards": {
+        "Chief": 2,
+        "Deputy Chief": 2,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 4,
+        "Teknisi": 3,
+        "Admin engineering": 0,
+        "Admin logistik": 0,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "T09",
+      "name": "Analisis akar masalah",
+      "domain": "Teknis",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 2,
+        "Senior teknisi": 4,
+        "Teknisi": 2,
+        "Admin engineering": 1,
+        "Admin logistik": 0,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "T10",
+      "name": "Pengendalian pekerjaan pada sistem kritis",
+      "domain": "Teknis",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 2,
+        "Senior teknisi": 3,
+        "Teknisi": 2,
+        "Admin engineering": 1,
+        "Admin logistik": 0,
+        "Drafter": 2
+      }
+    },
+    {
+      "code": "M01",
+      "name": "Pengelolaan SLA dan lingkup kontrak",
+      "domain": "Manajerial",
+      "standards": {
+        "Chief": 4,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 2,
+        "Senior teknisi": 1,
+        "Teknisi": 1,
+        "Admin engineering": 2,
+        "Admin logistik": 1,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "M02",
+      "name": "Perencanaan pemeliharaan",
+      "domain": "Manajerial",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 4,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 2,
+        "Teknisi": 1,
+        "Admin engineering": 2,
+        "Admin logistik": 1,
+        "Drafter": 0
+      }
+    },
+    {
+      "code": "M03",
+      "name": "Penjadwalan dan pengendalian WO",
+      "domain": "Manajerial",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 4,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 2,
+        "Teknisi": 1,
+        "Admin engineering": 2,
+        "Admin logistik": 1,
+        "Drafter": 0
+      }
+    },
+    {
+      "code": "M04",
+      "name": "Supervisi dan pengendalian mutu",
+      "domain": "Manajerial",
+      "standards": {
+        "Chief": 4,
+        "Deputy Chief": 4,
+        "Supervisor": 4,
+        "Leader": 3,
+        "Senior teknisi": 2,
+        "Teknisi": 0,
+        "Admin engineering": 0,
+        "Admin logistik": 0,
+        "Drafter": 0
+      }
+    },
+    {
+      "code": "M05",
+      "name": "Coaching dan penilaian kompetensi",
+      "domain": "Manajerial",
+      "standards": {
+        "Chief": 4,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 1,
+        "Admin engineering": 0,
+        "Admin logistik": 0,
+        "Drafter": 0
+      }
+    },
+    {
+      "code": "M06",
+      "name": "Pengelolaan risiko operasional",
+      "domain": "Manajerial",
+      "standards": {
+        "Chief": 4,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 2,
+        "Senior teknisi": 2,
+        "Teknisi": 1,
+        "Admin engineering": 1,
+        "Admin logistik": 1,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "M07",
+      "name": "Pengendalian biaya sesuai kewenangan",
+      "domain": "Manajerial",
+      "standards": {
+        "Chief": 4,
+        "Deputy Chief": 3,
+        "Supervisor": 2,
+        "Leader": 1,
+        "Senior teknisi": 1,
+        "Teknisi": 0,
+        "Admin engineering": 1,
+        "Admin logistik": 2,
+        "Drafter": 0
+      }
+    },
+    {
+      "code": "M08",
+      "name": "Pengelolaan hubungan klien",
+      "domain": "Manajerial",
+      "standards": {
+        "Chief": 4,
+        "Deputy Chief": 3,
+        "Supervisor": 2,
+        "Leader": 2,
+        "Senior teknisi": 1,
+        "Teknisi": 1,
+        "Admin engineering": 2,
+        "Admin logistik": 1,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "M09",
+      "name": "Koordinasi vendor dan pihak terkait",
+      "domain": "Manajerial",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 2,
+        "Senior teknisi": 2,
+        "Teknisi": 1,
+        "Admin engineering": 1,
+        "Admin logistik": 2,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "M10",
+      "name": "Kesiapan personel dan pengaturan shift",
+      "domain": "Manajerial",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 4,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 1,
+        "Teknisi": 0,
+        "Admin engineering": 1,
+        "Admin logistik": 0,
+        "Drafter": 0
+      }
+    },
+    {
+      "code": "M11",
+      "name": "Pemantauan energi dan utilitas",
+      "domain": "Manajerial",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 2,
+        "Leader": 2,
+        "Senior teknisi": 2,
+        "Teknisi": 1,
+        "Admin engineering": 2,
+        "Admin logistik": 0,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "A01",
+      "name": "Pengendalian dokumen engineering",
+      "domain": "Administrasi",
+      "standards": {
+        "Chief": 2,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 2,
+        "Senior teknisi": 2,
+        "Teknisi": 2,
+        "Admin engineering": 4,
+        "Admin logistik": 3,
+        "Drafter": 3
+      }
+    },
+    {
+      "code": "A02",
+      "name": "Penyusunan laporan operasional",
+      "domain": "Administrasi",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 2,
+        "Senior teknisi": 2,
+        "Teknisi": 2,
+        "Admin engineering": 4,
+        "Admin logistik": 3,
+        "Drafter": 2
+      }
+    },
+    {
+      "code": "A03",
+      "name": "Validasi dan analisis data",
+      "domain": "Administrasi",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 2,
+        "Senior teknisi": 2,
+        "Teknisi": 1,
+        "Admin engineering": 3,
+        "Admin logistik": 2,
+        "Drafter": 1
+      }
+    },
+    {
+      "code": "L01",
+      "name": "Pengendalian stok dan stock opname",
+      "domain": "Logistik",
+      "standards": {
+        "Chief": 1,
+        "Deputy Chief": 2,
+        "Supervisor": 2,
+        "Leader": 2,
+        "Senior teknisi": 2,
+        "Teknisi": 1,
+        "Admin engineering": 1,
+        "Admin logistik": 4,
+        "Drafter": 0
+      }
+    },
+    {
+      "code": "L02",
+      "name": "Penerimaan dan pengeluaran material",
+      "domain": "Logistik",
+      "standards": {
+        "Chief": 1,
+        "Deputy Chief": 2,
+        "Supervisor": 2,
+        "Leader": 2,
+        "Senior teknisi": 2,
+        "Teknisi": 1,
+        "Admin engineering": 1,
+        "Admin logistik": 4,
+        "Drafter": 0
+      }
+    },
+    {
+      "code": "L03",
+      "name": "Identifikasi material dan kebutuhan pengadaan",
+      "domain": "Logistik",
+      "standards": {
+        "Chief": 1,
+        "Deputy Chief": 2,
+        "Supervisor": 3,
+        "Leader": 2,
+        "Senior teknisi": 3,
+        "Teknisi": 2,
+        "Admin engineering": 1,
+        "Admin logistik": 3,
+        "Drafter": 2
+      }
+    },
+    {
+      "code": "D01",
+      "name": "Pembuatan gambar CAD atau BIM",
+      "domain": "Gambar",
+      "standards": {
+        "Chief": 1,
+        "Deputy Chief": 1,
+        "Supervisor": 1,
+        "Leader": 1,
+        "Senior teknisi": 1,
+        "Teknisi": 0,
+        "Admin engineering": 0,
+        "Admin logistik": 0,
+        "Drafter": 4
+      }
+    },
+    {
+      "code": "D02",
+      "name": "Verifikasi gambar terhadap lapangan",
+      "domain": "Gambar",
+      "standards": {
+        "Chief": 1,
+        "Deputy Chief": 2,
+        "Supervisor": 2,
+        "Leader": 2,
+        "Senior teknisi": 2,
+        "Teknisi": 1,
+        "Admin engineering": 1,
+        "Admin logistik": 0,
+        "Drafter": 3
+      }
+    },
+    {
+      "code": "D03",
+      "name": "Pengendalian revisi dan as-built drawing",
+      "domain": "Gambar",
+      "standards": {
+        "Chief": 1,
+        "Deputy Chief": 2,
+        "Supervisor": 2,
+        "Leader": 2,
+        "Senior teknisi": 2,
+        "Teknisi": 1,
+        "Admin engineering": 2,
+        "Admin logistik": 0,
+        "Drafter": 4
+      }
+    },
+    {
+      "code": "D04",
+      "name": "Koordinasi gambar lintas sistem",
+      "domain": "Gambar",
+      "standards": {
+        "Chief": 1,
+        "Deputy Chief": 2,
+        "Supervisor": 2,
+        "Leader": 2,
+        "Senior teknisi": 2,
+        "Teknisi": 1,
+        "Admin engineering": 1,
+        "Admin logistik": 0,
+        "Drafter": 3
+      }
+    },
+    {
+      "code": "H01",
+      "name": "Kesehatan kerja dan pengendalian paparan",
+      "domain": "HSE",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 3,
+        "Admin engineering": 2,
+        "Admin logistik": 3,
+        "Drafter": 2
+      }
+    },
+    {
+      "code": "H02",
+      "name": "Pengendalian dampak lingkungan sesuai tugas",
+      "domain": "HSE",
+      "standards": {
+        "Chief": 3,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 3,
+        "Admin engineering": 2,
+        "Admin logistik": 3,
+        "Drafter": 2
+      }
+    },
+    {
+      "code": "H03",
+      "name": "Pemeriksaan dan tindak lanjut kepatuhan HSE",
+      "domain": "HSE",
+      "standards": {
+        "Chief": 4,
+        "Deputy Chief": 3,
+        "Supervisor": 3,
+        "Leader": 3,
+        "Senior teknisi": 3,
+        "Teknisi": 2,
+        "Admin engineering": 2,
+        "Admin logistik": 3,
+        "Drafter": 2
+      }
+    }
+  ],
+  "catalog": [
+    {
+      "code": "C01",
+      "name": "Identifikasi bahaya dan pelaporan kondisi tidak aman",
+      "title": "Identifikasi bahaya pekerjaan SOM dan pelaporan temuan",
+      "url": "https://www.youtube.com/watch?v=xyANahuhGs0",
+      "scope": "Video memberi pengantar risiko/studi kasus. Matriks risiko dan pengendalian wajib mengikuti HSE perusahaan.",
+      "internal": "Video contoh bahaya pada lokasi sendiri dan cara melaporkannya.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "C02",
+      "name": "Izin kerja dan isolasi energi sesuai kewenangan",
+      "title": "Izin kerja dan pengendalian energi sesuai peran",
+      "url": "https://www.youtube.com/watch?v=RBhuoGJihqI",
+      "scope": "Video LOTO merupakan pengantar. Tidak memberi otorisasi bekerja atau menggantikan prosedur dan praktik terawasi.",
+      "internal": "Tutorial formulir izin, batas kewenangan, serta prosedur isolasi aset lokasi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "C03",
+      "name": "Respons darurat dan eskalasi",
+      "title": "Respons darurat dan jalur eskalasi gedung",
+      "url": "https://www.youtube.com/watch?v=NVXdzSCjsT8",
+      "scope": "Contoh evakuasi gedung lain perlu disesuaikan. Bukan bukti kesiapan lokasi tanpa simulasi.",
+      "internal": "Video jalur evakuasi, titik kumpul, daftar kontak dan peran lokasi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "C04",
+      "name": "Komunikasi dan pelayanan pengguna gedung",
+      "title": "Komunikasi layanan dan penanganan pengguna gedung",
+      "url": "https://www.youtube.com/watch?v=t2z9mdX1j4A",
+      "scope": "Video komunikasi umum/cuplikan kursus. Tambahkan konteks SOM dan SLA.",
+      "internal": "Skenario tenant/penghuni, standar komunikasi dan batas janji layanan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "C05",
+      "name": "Serah terima dan koordinasi pekerjaan",
+      "title": "Serah terima shift dan koordinasi pekerjaan",
+      "url": "https://www.youtube.com/watch?v=t2z9mdX1j4A",
+      "scope": "Video mendengarkan aktif hanya mendukung komunikasi; bukan tutorial serah terima engineering. Materi utama dibuat internal.",
+      "internal": "Rekaman handover engineering menggunakan format lokasi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "C06",
+      "name": "Penggunaan CMMS dan integritas catatan",
+      "title": "CMMS: input WO, bukti dan integritas catatan",
+      "url": "https://www.youtube.com/watch?v=NGtYpn6-OAA",
+      "scope": "Fiix hanya contoh alur pada produk lain. Nama dan versi CMMS perusahaan belum diketahui.",
+      "internal": "Screencast CMMS perusahaan menurut jabatan dan hak akses.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "C07",
+      "name": "Etika, disiplin dan kerahasiaan informasi",
+      "title": "Etika, disiplin dan perlindungan informasi klien",
+      "url": "https://www.youtube.com/watch?v=38yVu2ovKWY",
+      "scope": "Video BSSN mendukung kesadaran phishing. Aspek etika dan disiplin lainnya memerlukan modul internal.",
+      "internal": "Kode etik, aturan disiplin, akses dokumen dan kasus klien yang disamarkan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "C08",
+      "name": "Pelaporan insiden dan kondisi abnormal",
+      "title": "Pelaporan kondisi abnormal dan insiden",
+      "url": "https://www.youtube.com/watch?v=zPu2CePrHhc",
+      "scope": "Formulir/tenggat WorkSafeBC berkonteks Kanada. Gunakan hanya contoh prinsip pencatatan.",
+      "internal": "Tutorial formulir insiden, kategori serta jalur eskalasi perusahaan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "C09",
+      "name": "Pemeriksaan mutu hasil pekerjaan",
+      "title": "Pemeriksaan mutu dan penerimaan pekerjaan engineering",
+      "url": "https://www.youtube.com/watch?v=BSm_CJwuoXM",
+      "scope": "Video dokumen hanya mendukung ketertelusuran mutu. Kriteria penerimaan teknis tidak tercakup.",
+      "internal": "Video hasil pekerjaan diterima/ditolak dan rubrik mutu per jenis pekerjaan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "T01",
+      "name": "Pembacaan gambar dan identifikasi aset",
+      "title": "Pembacaan gambar MEP, P&ID dan tag aset",
+      "url": "https://www.youtube.com/watch?v=j4EOTerfyTY",
+      "scope": "P&ID merupakan salah satu jenis gambar. Gambar listrik, plumbing dan tata letak memerlukan contoh tambahan.",
+      "internal": "Gambar MEP/as-built dan daftar tag aset lokasi yang disetujui.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "T02",
+      "name": "Pemeliharaan preventif sesuai prosedur",
+      "title": "Pemeliharaan preventif berbasis prosedur dan bukti",
+      "url": "https://www.youtube.com/watch?v=0m1q8QKxdWE",
+      "scope": "Pengantar perencanaan/kontrol chiller tidak mencakup seluruh prosedur PM. Manual dan praktik wajib tersedia.",
+      "internal": "Video PM tiap jenis aset dan contoh checklist yang memenuhi kriteria.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "T03",
+      "name": "Diagnosis gangguan sesuai bidang",
+      "title": "Troubleshooting berbasis gejala dan bukti",
+      "url": "https://www.youtube.com/watch?v=HNb-LVIW06M",
+      "scope": "Webinar RCA memberi kerangka analisis, bukan langkah troubleshooting semua peralatan.",
+      "internal": "Bank kasus gangguan aset lokasi, batas pengujian dan jalur eskalasi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "T04",
+      "name": "Operasi dan pemeliharaan HVAC",
+      "title": "Dasar HVAC dan operasi chiller sesuai penugasan",
+      "url": "https://www.youtube.com/watch?v=0rzQhSXVq60",
+      "scope": "Video menekankan chiller. Sistem HVAC lain dan kewenangan pengoperasian harus dipetakan terpisah.",
+      "internal": "Manual model, pengenalan AHU/FCU/chiller dan prosedur lokasi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "T05",
+      "name": "Operasi dan pemeliharaan elektrikal",
+      "title": "Dasar elektrikal dan pembacaan kondisi operasi",
+      "url": "https://www.youtube.com/watch?v=vhAIg-2CtCc",
+      "scope": "Video dasar listrik tidak menjadi pelatihan kerja bertegangan atau bukti kewenangan teknisi.",
+      "internal": "Single-line diagram, manual panel dan prosedur elektrikal perusahaan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "T06",
+      "name": "Operasi dan pemeliharaan plumbing",
+      "title": "Dasar pompa dan sistem plumbing gedung",
+      "url": "https://www.youtube.com/watch?v=5ZyhTNB3vYU",
+      "scope": "Video pompa hanya mencakup sebagian sistem plumbing. Tutorial booster harus dicocokkan model dan panel.",
+      "internal": "Skema plumbing, model booster/sump dan manual pengoperasian lokasi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "T07",
+      "name": "Pemeriksaan sistem proteksi kebakaran",
+      "title": "Pengenalan inspeksi sistem proteksi kebakaran",
+      "url": "https://www.youtube.com/watch?v=SKXtzHhnDTI",
+      "scope": "Sumber video khusus pompa kebakaran diesel. Fire alarm, sprinkler dan komponen lain memerlukan modul tambahan sesuai aset.",
+      "internal": "Manual sistem kebakaran, prosedur dan checklist yang disahkan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "T08",
+      "name": "Pemantauan BMS dan interpretasi alarm",
+      "title": "BMS: alarm, tren dan eskalasi kondisi gedung",
+      "url": "https://www.youtube.com/watch?v=4Oa7aKpOwxY",
+      "scope": "Demo Metasys/EcoStruxure berbeda produk dan versi. Tidak menjadi izin mengubah setpoint atau menonaktifkan alarm.",
+      "internal": "Screencast BMS versi terpasang dengan akun latihan dan alarm yang disamarkan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "T09",
+      "name": "Analisis akar masalah",
+      "title": "Analisis akar masalah dan tindakan koreksi",
+      "url": "https://www.youtube.com/watch?v=HNb-LVIW06M",
+      "scope": "Webinar/insiden memberi contoh pendekatan. Kesimpulan pada aset aktual perlu validasi teknis.",
+      "internal": "Template RCA, data kasus dan kriteria verifikasi perusahaan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "T10",
+      "name": "Pengendalian pekerjaan pada sistem kritis",
+      "title": "Pengendalian pekerjaan pada sistem kritis",
+      "url": "https://www.youtube.com/watch?v=xyANahuhGs0",
+      "scope": "Video hanya pengantar risiko dan analisis masalah. Video publik yang spesifik pada prosedur lokasi tidak tersedia dalam katalog ini.",
+      "internal": "Video/simulasi SOP, MOP, EOP, persetujuan dan rencana pemulihan lokasi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "M01",
+      "name": "Pengelolaan SLA dan lingkup kontrak",
+      "title": "SLA, lingkup kontrak dan tanggung jawab layanan",
+      "url": "https://www.youtube.com/watch?v=XXneRs6DwOE",
+      "scope": "Video berkonteks layanan IT/bisnis; bukan interpretasi kontrak gedung perusahaan.",
+      "internal": "Kontrak SOM yang disamarkan, kamus KPI dan skenario pengecualian.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "M02",
+      "name": "Perencanaan pemeliharaan",
+      "title": "Perencanaan PM dan kebutuhan sumber daya",
+      "url": "https://www.youtube.com/watch?v=0m1q8QKxdWE",
+      "scope": "Pengantar perencanaan umum perlu dilengkapi data aset dan SLA.",
+      "internal": "Master aset, kalender pemeliharaan dan aturan persetujuan lokasi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "M03",
+      "name": "Penjadwalan dan pengendalian WO",
+      "title": "Penjadwalan WO dan pengendalian backlog",
+      "url": "https://www.youtube.com/watch?v=0m1q8QKxdWE",
+      "scope": "Contoh Fiix bukan antarmuka CMMS perusahaan.",
+      "internal": "Tutorial CMMS perusahaan dan contoh rapat pengendalian backlog.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "M04",
+      "name": "Supervisi dan pengendalian mutu",
+      "title": "Supervisi pekerjaan dan umpan balik berbasis bukti",
+      "url": "https://www.youtube.com/watch?v=1fbooiSh_bA",
+      "scope": "GROW mendukung percakapan pembinaan; dokumen mendukung bukti. Supervisi teknis perlu demonstrasi internal.",
+      "internal": "Video supervisi pekerjaan SOM, checklist mutu dan kasus penolakan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "M05",
+      "name": "Coaching dan penilaian kompetensi",
+      "title": "Coaching dan asesmen kompetensi personel",
+      "url": "https://www.youtube.com/watch?v=1fbooiSh_bA",
+      "scope": "Coaching umum tidak mencakup seluruh teknik asesmen atau kewenangan asesor.",
+      "internal": "Rubrik asesmen, standar tingkat 1–4 dan tata cara penunjukan asesor.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "M06",
+      "name": "Pengelolaan risiko operasional",
+      "title": "Risiko operasional dan pengendalian layanan",
+      "url": "https://www.youtube.com/watch?v=xyANahuhGs0",
+      "scope": "Video HSE/RCA mendukung sebagian konsep. Risiko kontrak, utilitas dan layanan perlu kasus SOM.",
+      "internal": "Matriks risiko, register, mandat pemilik tindakan dan jalur eskalasi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "M07",
+      "name": "Pengendalian biaya sesuai kewenangan",
+      "title": "Anggaran, realisasi dan justifikasi biaya SOM",
+      "url": "https://www.youtube.com/watch?v=SMTa1lZu7Qw",
+      "scope": "Video mengantar analisis selisih. Tidak mencakup kebijakan biaya/pengadaan perusahaan.",
+      "internal": "Template anggaran, batas otorisasi dan contoh justifikasi kebutuhan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Admin engineering; Admin logistik",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "M08",
+      "name": "Pengelolaan hubungan klien",
+      "title": "Hubungan klien dan penyelesaian pengaduan",
+      "url": "https://www.youtube.com/watch?v=WphIXqTp_es",
+      "scope": "Contoh komunikasi umum perlu dikaitkan SLA dan struktur pengelola gedung.",
+      "internal": "Kasus klien yang disamarkan, batas negosiasi dan standar pelaporan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "M09",
+      "name": "Koordinasi vendor dan pihak terkait",
+      "title": "Koordinasi vendor dan evaluasi hasil layanan",
+      "url": "https://www.youtube.com/watch?v=Kvb_MFw2UQY",
+      "scope": "Hubungan pemasok umum belum mencakup pengendalian pekerjaan vendor di gedung.",
+      "internal": "Persyaratan vendor, izin kerja, evaluasi serta dokumen penerimaan perusahaan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "M10",
+      "name": "Kesiapan personel dan pengaturan shift",
+      "title": "Kesiapan personel dan perencanaan shift",
+      "url": "https://www.youtube.com/watch?v=0m1q8QKxdWE",
+      "scope": "Video hanya mendukung perencanaan dan pembinaan. Tutorial roster spesifik belum dipilih.",
+      "internal": "Tutorial absensi/roster perusahaan dan pemeriksaan kesiapan penugasan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Admin engineering",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "M11",
+      "name": "Pemantauan energi dan utilitas",
+      "title": "Pemantauan energi dan utilitas gedung",
+      "url": "https://www.youtube.com/watch?v=n-yGJq5upkk",
+      "scope": "Sumber merupakan demo produk. Audit energi dan metode baseline memerlukan materi tambahan.",
+      "internal": "Daftar meter, data utilitas, kalender operasi dan template analisis.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "A01",
+      "name": "Pengendalian dokumen engineering",
+      "title": "Pengendalian dokumen dan rekaman engineering",
+      "url": "https://www.youtube.com/watch?v=BSm_CJwuoXM",
+      "scope": "Video pengantar sistem mutu tidak menentukan tata kelola dokumen perusahaan.",
+      "internal": "Sistem folder/DMS, penomoran dan otorisasi dokumen perusahaan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "A02",
+      "name": "Penyusunan laporan operasional",
+      "title": "Pelaporan operasi dan rekap data dengan Excel",
+      "url": "https://www.youtube.com/watch?v=dvbLrwD2SpA",
+      "scope": "PivotTable mendukung rekap; penyusunan narasi, jadwal dan persetujuan laporan dibuat internal.",
+      "internal": "Format laporan kontrak dan sumber data yang disamarkan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "A03",
+      "name": "Validasi dan analisis data",
+      "title": "Validasi input dan rekonsiliasi data operasional",
+      "url": "https://www.youtube.com/watch?v=CaD4-5UAK0I",
+      "scope": "Dropdown bukan seluruh proses validasi. Rekonsiliasi dan bukti koreksi memerlukan latihan khusus.",
+      "internal": "Aturan kualitas data, kode sumber dan contoh kesalahan perusahaan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "L01",
+      "name": "Pengendalian stok dan stock opname",
+      "title": "Stock opname dan rekonsiliasi persediaan",
+      "url": "https://www.youtube.com/watch?v=vm4gjpEpuWQ",
+      "scope": "Video memakai aplikasi Excel/Odoo lain; pencatatan aktual mengikuti sistem perusahaan.",
+      "internal": "Register stok, lokasi simpan, cut-off transaksi dan otorisasi koreksi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "L02",
+      "name": "Penerimaan dan pengeluaran material",
+      "title": "Penerimaan dan pengeluaran material engineering",
+      "url": "https://www.youtube.com/watch?v=myzf7yEq8Hg",
+      "scope": "Tutorial Odoo digunakan sebagai contoh proses. Belum diketahui apakah perusahaan memakai Odoo.",
+      "internal": "Video transaksi pada aplikasi gudang/CMMS perusahaan dan contoh dokumen.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "L03",
+      "name": "Identifikasi material dan kebutuhan pengadaan",
+      "title": "Spesifikasi material dan permintaan pengadaan",
+      "url": "https://www.youtube.com/watch?v=Kvb_MFw2UQY",
+      "scope": "Video pemasok/transaksi mendukung sebagian konteks. Identifikasi part number dan substitusi wajib ditinjau teknis.",
+      "internal": "Katalog material, daftar suku cadang aset dan formulir permintaan perusahaan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "D01",
+      "name": "Pembuatan gambar CAD atau BIM",
+      "title": "AutoCAD: gambar MEP sesuai standar perusahaan",
+      "url": "https://www.youtube.com/watch?v=2LumoE9KjoY",
+      "scope": "Kursus AutoCAD tidak otomatis mencakup BIM. Jalur Revit/BIM ditambahkan bila dipakai.",
+      "internal": "Template layer, simbol, title block dan standar keluaran perusahaan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "D02",
+      "name": "Verifikasi gambar terhadap lapangan",
+      "title": "Verifikasi gambar terhadap kondisi lapangan",
+      "url": "https://www.youtube.com/watch?v=j4EOTerfyTY",
+      "scope": "Video pembacaan/perbandingan gambar tidak menggantikan verifikasi lapangan terawasi.",
+      "internal": "Contoh survei, aturan akses, foto yang disamarkan dan checklist verifikasi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "D03",
+      "name": "Pengendalian revisi dan as-built drawing",
+      "title": "Revisi, as-built dan pengendalian distribusi gambar",
+      "url": "https://www.youtube.com/watch?v=-1z_brh0W2s",
+      "scope": "Demo fitur AutoCAD versi lama; register dan status persetujuan perlu modul internal.",
+      "internal": "Alur revisi dan penerimaan as-built perusahaan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "D04",
+      "name": "Koordinasi gambar lintas sistem",
+      "title": "Koordinasi gambar MEP dan pemeriksaan konflik",
+      "url": "https://www.youtube.com/watch?v=myA8eUhChAU",
+      "scope": "Tutorial Revit hanya berlaku bila digunakan. Untuk alur 2D, lakukan koordinasi melalui gambar dan checklist internal.",
+      "internal": "Aturan koordinasi, model/gambar latihan serta forum klarifikasi perusahaan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "H01",
+      "name": "Kesehatan kerja dan pengendalian paparan",
+      "title": "Kesehatan kerja: ergonomi, paparan dan kondisi tugas",
+      "url": "https://www.youtube.com/watch?v=K88q_oEwRS8",
+      "scope": "Video pengantar umum bukan asesmen medis atau bukti kelayakan kerja.",
+      "internal": "Contoh risiko kesehatan tiap jabatan dan prosedur pelaporan kelelahan/paparan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "H02",
+      "name": "Pengendalian dampak lingkungan sesuai tugas",
+      "title": "Lingkungan kerja, material, limbah dan tumpahan",
+      "url": "https://www.youtube.com/watch?v=U4dvir1nBFQ",
+      "scope": "Bimtek berkonteks kawasan industri. Pilih bagian relevan dan periksa ketentuan terkini melalui pemilik HSE.",
+      "internal": "Daftar limbah lokasi, prosedur penanganan serta bukti pengelolaan resmi.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "H03",
+      "name": "Pemeriksaan dan tindak lanjut kepatuhan HSE",
+      "title": "Observasi HSE dan verifikasi tindakan perbaikan",
+      "url": "https://www.youtube.com/watch?v=7fcr1luwzYc",
+      "scope": "Menonton rekaman audit tidak memberi sertifikasi atau kewenangan auditor.",
+      "internal": "Checklist HSE per jabatan, kriteria temuan kritis dan register tindakan.",
+      "roles": "Chief; Deputy Chief; Supervisor; Leader; Senior teknisi; Teknisi; Admin engineering; Admin logistik; Drafter",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "SL01",
+      "name": "Orientasi lokasi, tag aset dan alur eskalasi",
+      "title": "Orientasi gedung, aset dan jalur eskalasi",
+      "url": "https://www.youtube.com/watch?v=j4EOTerfyTY",
+      "scope": "Video publik hanya memberi pengantar diagram/evakuasi. Materi utama harus spesifik gedung.",
+      "internal": "Video tur lokasi dan pengenalan personel/fasilitas.",
+      "roles": "Seluruh jabatan; kedalaman sesuai peran",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "SL02",
+      "name": "Kenyamanan ruang dan koordinasi tenant",
+      "title": "Operasi perkantoran dan komunikasi tenant",
+      "url": "https://www.youtube.com/watch?v=WphIXqTp_es",
+      "scope": "Demo BMS dan layanan pelanggan hanya pendukung; parameter setempat mengikuti kontrak/prosedur.",
+      "internal": "Profil tenant, jadwal, SLA kenyamanan dan contoh alarm lokasi.",
+      "roles": "Tim engineering dan pengelola layanan",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "SL03",
+      "name": "Kesiapan buka, koordinasi tenant dan area publik",
+      "title": "Kesiapan buka mall dan koordinasi area publik",
+      "url": "https://www.youtube.com/watch?v=WphIXqTp_es",
+      "scope": "Belum dipilih video publik yang mencakup seluruh prosedur mall. Gunakan video umum sebagai pendukung.",
+      "internal": "Video checklist mall, alur izin pekerjaan dan koordinasi tenant.",
+      "roles": "Tim engineering sesuai tugas",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "SL04",
+      "name": "Kontinuitas utilitas dan layanan penghuni",
+      "title": "Kontinuitas utilitas dan pelayanan penghuni apartemen",
+      "url": "https://www.youtube.com/watch?v=5ZyhTNB3vYU",
+      "scope": "Video pompa/komunikasi tidak mencakup seluruh operasi apartemen.",
+      "internal": "Skema utilitas, aturan akses unit dan prosedur komunikasi apartemen.",
+      "roles": "Tim engineering dan pengelola layanan",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "SL05",
+      "name": "SOP, MOP dan EOP sistem kritis",
+      "title": "SOP, MOP dan EOP data center",
+      "url": "https://www.youtube.com/watch?v=xyANahuhGs0",
+      "scope": "Materi publik yang dipilih hanya pengantar risiko/RCA. Tidak dinyatakan sebagai tutorial SOP/MOP/EOP site.",
+      "internal": "Simulasi SOP/MOP/EOP spesifik site; akses materi dibatasi.",
+      "roles": "Personel yang ditugaskan pada sistem terkait",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "SL06",
+      "name": "Pengendalian perubahan dan verifikasi pra/pasca kerja",
+      "title": "Change control dan verifikasi pekerjaan data center",
+      "url": "https://www.youtube.com/watch?v=XXneRs6DwOE",
+      "scope": "Video SLA/risiko hanya pengantar tata kelola. Prosedur perubahan harus dibuat dari dokumen site.",
+      "internal": "Workflow persetujuan, maintenance window dan prosedur pemulihan site.",
+      "roles": "Chief, deputy, supervisor dan pelaksana sesuai mandat",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "SL07",
+      "name": "Peran dalam simulasi darurat lokasi",
+      "title": "Peran personel dalam simulasi darurat lokasi",
+      "url": "https://www.youtube.com/watch?v=NVXdzSCjsT8",
+      "scope": "Contoh gedung lain tidak membuktikan kesiapan personel di lokasi sendiri.",
+      "internal": "Video simulasi lokasi, pembagian peran dan hasil evaluasi.",
+      "roles": "Seluruh jabatan sesuai peran darurat",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "SL08",
+      "name": "Akses dan pengendalian informasi klien",
+      "title": "Akses lokasi dan perlindungan informasi klien",
+      "url": "https://www.youtube.com/watch?v=38yVu2ovKWY",
+      "scope": "Video BSSN mencakup phishing; aturan akses gedung dan NDA harus ditambahkan.",
+      "internal": "Aturan akses fisik/digital, klasifikasi informasi dan kontak pelaporan klien.",
+      "roles": "Seluruh jabatan",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "SL09",
+      "name": "Pengetahuan peralatan dan parameter operasi setempat",
+      "title": "Pengenalan peralatan dan parameter aset setempat",
+      "url": "https://www.youtube.com/watch?v=0rzQhSXVq60",
+      "scope": "Contoh chiller dan booster pump tidak mewakili semua aset. Wajib dicocokkan model dan manual.",
+      "internal": "Video vendor/OEM atau rekaman internal per model aset.",
+      "roles": "Teknisi dan pengawas sesuai bidang",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    },
+    {
+      "code": "SL10",
+      "name": "Pelaporan sesuai format dan kontrak lokasi",
+      "title": "Pelaporan sesuai kontrak dan format lokasi",
+      "url": "https://www.youtube.com/watch?v=dvbLrwD2SpA",
+      "scope": "Tutorial Excel/SLA merupakan pendukung. Format dan isi laporan tetap berdasarkan kontrak.",
+      "internal": "Template laporan yang disetujui klien, jadwal dan daftar penerima.",
+      "roles": "Chief, deputy, admin dan pemilik laporan",
+      "status": "Rancangan; perlu telaah pemilik kompetensi"
+    }
+  ],
+  "source_note": "Standar dan katalog rancangan SOM, revisi November 2026. Sumber eksternal masih kandidat dan perlu ditelaah."
+}
