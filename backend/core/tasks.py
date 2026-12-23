@@ -74,6 +74,40 @@ def _json_object(raw):
     try: return json.loads(match.group(0))
     except json.JSONDecodeError: raise ValueError('Output AI terpotong atau bukan JSON valid. Coba lagi dengan jumlah modul/soal lebih sedikit.')
 
+YOUTUBE_SEARCH='https://www.googleapis.com/youtube/v3/search'
+
+def youtube_search(api_key,query,max_results=5,duration='medium'):
+    """Embeddable, safe-search Indonesian YouTube results as [(video_id, title)]. Raises RuntimeError."""
+    import urllib.parse
+    params={'part':'snippet','q':query,'type':'video','maxResults':max_results,'videoEmbeddable':'true','safeSearch':'strict',
+            'relevanceLanguage':'id','regionCode':'ID','key':api_key}
+    if duration: params['videoDuration']=duration
+    try:
+        with urllib.request.urlopen(YOUTUBE_SEARCH+'?'+urllib.parse.urlencode(params),timeout=15) as resp:
+            data=json.loads(resp.read().decode('utf-8'))
+    except urllib.error.HTTPError as e:
+        try: detail=json.loads(e.read().decode('utf-8','replace')).get('error',{}).get('message','')
+        except Exception: detail=''
+        raise RuntimeError(f'YouTube HTTP {e.code}: {detail}'[:200])
+    except urllib.error.URLError as e:
+        raise RuntimeError(f'Gagal terhubung ke YouTube: {e.reason}')
+    return [(it['id']['videoId'],(it.get('snippet') or {}).get('title','')) for it in data.get('items') or [] if (it.get('id') or {}).get('videoId')]
+
+def attach_videos(api_key,lessons):
+    """Fill lesson['url'] with a distinct YouTube video per lesson (using lesson['_video_query']). Returns how many got one."""
+    from concurrent.futures import ThreadPoolExecutor
+    def search(l):
+        q=l.get('_video_query') or l['title']
+        try: return youtube_search(api_key,q) or youtube_search(api_key,q,duration=None)  # 4-20 min first, then any length
+        except RuntimeError: return []
+    todo=[l for l in lessons if not l.get('url')]
+    with ThreadPoolExecutor(max_workers=4) as pool: results=list(pool.map(search,todo))
+    used=set();found=0
+    for l,hits in zip(todo,results):
+        pick=next((vid for vid,_ in hits if vid not in used),None)
+        if pick: used.add(pick);l['url']=f'https://www.youtube.com/watch?v={pick}';found+=1
+    return found
+
 def ai_generate_course(cfg,sources,mode='all',lessons_count=5,questions_count=5,instructions='',existing_lessons=None):
     """Draft a course from source documents. Returns a dict for the builder form; nothing is saved.
 
@@ -85,7 +119,7 @@ def ai_generate_course(cfg,sources,mode='all',lessons_count=5,questions_count=5,
     if mode=='quiz' and existing_lessons:
         src_text+='\n\n[MODUL KELAS SAAT INI]\n'+'\n\n'.join(f'{l.get("title","")}\n{l.get("body","")}' for l in existing_lessons)[:12000]
     if not src_text.strip(): raise ValueError('Sumber materi kosong. Pilih materi, unggah berkas, atau tempel teks silabus.')
-    lesson_spec=('"lessons":[{"title":"judul modul","body":"isi bacaan 3-6 paragraf dipisah baris kosong, berisi penjelasan, langkah kerja, dan poin keselamatan sesuai sumber","source":1}],' if mode in ('all','lessons') else '')
+    lesson_spec=('"lessons":[{"title":"judul modul","body":"isi bacaan 3-6 paragraf dipisah baris kosong, berisi penjelasan, langkah kerja, dan poin keselamatan sesuai sumber","source":1,"video_query":"3-6 kata kunci pencarian video YouTube berbahasa Indonesia untuk topik modul ini"}],' if mode in ('all','lessons') else '')
     quiz_spec=('"quiz":[{"question":"pertanyaan","options":["A","B","C","D"],"answer":0}],' if mode in ('all','quiz') else '')
     info_spec=('"title":"judul kelas","description":"2-3 kalimat ruang lingkup dan hasil belajar","category":"Teknis|HSE|Operasional|Kepemimpinan","duration_minutes":45,"competencies":["KODE"],' if mode=='all' else '')
     asks=[]
@@ -123,8 +157,13 @@ def ai_generate_course(cfg,sources,mode='all',lessons_count=5,questions_count=5,
             try: src=sources[int(item.get('source'))-1]
             except (TypeError,ValueError,IndexError): src=None
             if src and src[2]: lesson['material']=src[2]
+            lesson['_video_query']=str(item.get('video_query') or title).strip()[:120]
             lessons.append(lesson)
         if not lessons: raise ValueError('AI tidak menghasilkan modul yang valid. Coba lagi.')
+        found=attach_videos(cfg.youtube_api_key,lessons) if getattr(cfg,'youtube_api_key','') else None
+        for l in lessons: l.pop('_video_query',None)
+        if found is not None:
+            out['note']=(out['note']+' ' if out['note'] else '')+(f'Video YouTube dipilih otomatis untuk {found} dari {len(lessons)} modul; periksa relevansinya sebelum menyimpan.' if found else 'Video YouTube tidak ditemukan atau pencarian gagal; isi tautan video manual bila perlu.')
         out['lessons']=lessons
     if mode in ('all','quiz'):
         quiz=[]

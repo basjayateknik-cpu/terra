@@ -38,6 +38,9 @@ export interface CourseBuilderModalProps {
   aiEnabled?: boolean;
   sourceMaterials?: { value: number; label: string }[];
   onGenerate?: (form: FormData) => Promise<Row>;
+  /** Gemini key saved: modules can be written from YouTube videos. */
+  videoEnabled?: boolean;
+  onVideoSearch?: (query: string) => Promise<Row[]>;
   onReview?: (payload: Row) => Promise<Row>;
   onLessonTool?: (action: string, title: string, body: string) => Promise<Row>;
   onCancel: () => void;
@@ -54,6 +57,8 @@ export default function CourseBuilderModal({
   aiEnabled = false,
   sourceMaterials = [],
   onGenerate,
+  videoEnabled = false,
+  onVideoSearch,
   onReview,
   onLessonTool,
   onCancel,
@@ -114,7 +119,30 @@ export default function CourseBuilderModal({
 
   // --- AI draft generation ---
   const [aiOpen, setAiOpen] = useState(!!initial?.ai_seed);
-  const [aiMode, setAiMode] = useState<"all" | "lessons" | "quiz">("all");
+  const [aiMode, setAiMode] = useState<"all" | "lessons" | "quiz" | "video">(
+    aiEnabled || !videoEnabled ? "all" : "video",
+  );
+  const [vidQuery, setVidQuery] = useState("");
+  const [vidResults, setVidResults] = useState<Row[]>([]);
+  const [vidPicked, setVidPicked] = useState<string[]>([]);
+  const [vidPaste, setVidPaste] = useState("");
+  const [vidQuestions, setVidQuestions] = useState(3);
+  const [vidSearching, setVidSearching] = useState(false);
+  const pastedVideos = vidPaste.split(/\s+/).filter((v) => v.trim());
+  const videoCount = new Set([...vidPicked, ...pastedVideos]).size;
+
+  const searchVideos = async () => {
+    if (!onVideoSearch || !vidQuery.trim()) return;
+    setLocalError("");
+    setVidSearching(true);
+    try {
+      setVidResults(await onVideoSearch(vidQuery.trim()));
+    } catch (err: any) {
+      setLocalError(err.message || "Pencarian video gagal.");
+    } finally {
+      setVidSearching(false);
+    }
+  };
   const [aiMats, setAiMats] = useState<number[]>([]);
   const [aiFile, setAiFile] = useState<File | null>(null);
   const [aiText, setAiText] = useState<string>(initial?.ai_seed || "");
@@ -172,8 +200,66 @@ export default function CourseBuilderModal({
     (m !== "quiz" && lessons.some((l) => l.title.trim() || l.body.trim())) ||
     (m !== "lessons" && quiz.length > 0);
 
+  const runVideoAi = async () => {
+    if (!onGenerate) return;
+    setLocalError("");
+    setAiNote("");
+    if (!videoCount) {
+      setLocalError("Centang video dari hasil pencarian atau tempel tautan YouTube.");
+      return;
+    }
+    if (videoCount > 8) {
+      setLocalError("Maksimal 8 video per sekali susun.");
+      return;
+    }
+    if (hasContent("all") && !window.confirm("Modul dan kuis di form akan diganti dengan hasil dari video. Lanjutkan?"))
+      return;
+    const fd = new FormData();
+    fd.append("mode", "video");
+    [...vidPicked, ...pastedVideos].forEach((v) => fd.append("videos", v));
+    fd.append("questions_per_video", String(vidQuestions));
+    if (vidQuery.trim()) fd.append("topic", vidQuery.trim());
+    if (aiInstr.trim()) fd.append("instructions", aiInstr.trim());
+    setAiBusy(true);
+    try {
+      const r = await onGenerate(fd);
+      if (r.title && !title.trim()) setTitle(r.title);
+      if (r.description && !description.trim()) setDescription(r.description);
+      if (r.duration_minutes) setDuration(r.duration_minutes);
+      const base = lessons.reduce((m, l) => Math.max(m, parseInt(l.id, 10) || 0), 0);
+      setLessons(
+        r.lessons.map((l: Row, i: number) => ({
+          id: String(base + i + 1),
+          title: l.title || "",
+          body: l.body || "",
+          url: l.url || "",
+          material: null,
+        })),
+      );
+      const stamp = Date.now().toString(36);
+      setQuiz(
+        (r.quiz || []).map((q: Row, i: number) => {
+          const options = [...q.options];
+          while (options.length < 4) options.push("");
+          return { id: `ai${stamp}_${i + 1}`, question: q.question, options: options.slice(0, 4), answer: q.answer };
+        }),
+      );
+      setAiNote(
+        `${r.lessons.length} modul disusun dari video. Tonton ulang bagian penting dan periksa kunci jawaban sebelum menyimpan.` +
+          (r.note ? " Catatan: " + r.note : ""),
+      );
+      setAiOpen(false);
+      setTab("lessons");
+    } catch (err: any) {
+      setLocalError(err.message || "Gagal menyusun modul dari video.");
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
   const runAi = async () => {
     if (!onGenerate) return;
+    if (aiMode === "video") return runVideoAi();
     setLocalError("");
     setAiNote("");
     const usesModules = aiMode === "quiz" && lessons.some((l) => l.body.trim());
@@ -215,7 +301,7 @@ export default function CourseBuilderModal({
             id: String(base + i + 1),
             title: l.title || "",
             body: l.body || "",
-            url: "",
+            url: l.url || "",
             material: typeof l.material === "number" ? l.material : null,
           })),
         );
@@ -415,15 +501,15 @@ export default function CourseBuilderModal({
                 Buat dengan AI
               </strong>
               <span className="small muted">
-                {aiEnabled
-                  ? " Susun info kelas, modul, dan kuis dari dokumen atau silabus. Hasilnya draf yang bisa diedit."
+                {aiEnabled || videoEnabled
+                  ? " Susun info kelas, modul, dan kuis dari dokumen, silabus, atau video YouTube. Hasilnya draf yang bisa diedit."
                   : " AI belum aktif. Isi API key di Administrasi → Pengaturan AI."}
               </span>
             </div>
             <button
               type="button"
               className={"btn sm " + (aiOpen ? "ghost" : "secondary")}
-              disabled={!aiEnabled}
+              disabled={!aiEnabled && !videoEnabled}
               onClick={() => setAiOpen((v) => !v)}
             >
               {aiOpen ? <X size={15} /> : <Sparkles size={15} />}
@@ -435,11 +521,112 @@ export default function CourseBuilderModal({
               <label className="field">
                 Yang dibuat
                 <select value={aiMode} onChange={(e) => setAiMode(e.target.value as any)}>
-                  <option value="all">Seluruh kelas (info, modul, kuis)</option>
-                  <option value="lessons">Modul saja</option>
-                  <option value="quiz">Kuis saja</option>
+                  <option value="all" disabled={!aiEnabled}>Seluruh kelas (info, modul, kuis)</option>
+                  <option value="lessons" disabled={!aiEnabled}>Modul saja</option>
+                  <option value="quiz" disabled={!aiEnabled}>Kuis saja</option>
+                  <option value="video" disabled={!videoEnabled}>
+                    Dari video YouTube (1 video = 1 modul){videoEnabled ? "" : " — isi API key Gemini"}
+                  </option>
                 </select>
               </label>
+              {aiMode === "video" ? (
+                <>
+                  <label className="field">
+                    Soal per video
+                    <input
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={vidQuestions}
+                      onChange={(e) => setVidQuestions(Number(e.target.value))}
+                    />
+                  </label>
+                  {onVideoSearch && (
+                    <div className="field full">
+                      <span>Cari video</span>
+                      <div className="assign-filters">
+                        <input
+                          value={vidQuery}
+                          onChange={(e) => setVidQuery(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              searchVideos();
+                            }
+                          }}
+                          placeholder="Contoh: perawatan AHU, cara cek chiller"
+                        />
+                        <button
+                          type="button"
+                          className="btn secondary sm"
+                          disabled={vidSearching || !vidQuery.trim()}
+                          onClick={searchVideos}
+                        >
+                          {vidSearching ? "Mencari..." : "Cari"}
+                        </button>
+                      </div>
+                      {vidResults.length > 0 && (
+                        <div className="video-pick-list">
+                          {vidResults.map((v) => {
+                            const on = vidPicked.includes(v.url);
+                            return (
+                              <label key={v.id} className={"video-pick" + (on ? " on" : "")}>
+                                <input
+                                  type="checkbox"
+                                  checked={on}
+                                  onChange={() =>
+                                    setVidPicked((p) => (on ? p.filter((u) => u !== v.url) : [...p, v.url]))
+                                  }
+                                />
+                                {v.thumbnail && <img src={v.thumbnail} alt="" loading="lazy" />}
+                                <span>
+                                  <strong>{v.title}</strong>
+                                  <span className="tiny muted">
+                                    {v.channel}
+                                    {v.duration ? " · " + v.duration : ""}
+                                  </span>
+                                </span>
+                                <a href={v.url} target="_blank" rel="noreferrer" className="tiny">
+                                  Tonton
+                                </a>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <label className="field full">
+                    Atau tempel tautan YouTube (satu per baris)
+                    <textarea
+                      rows={2}
+                      value={vidPaste}
+                      onChange={(e) => setVidPaste(e.target.value)}
+                      placeholder="https://www.youtube.com/watch?v=..."
+                    />
+                  </label>
+                  <label className="field full">
+                    Instruksi tambahan (opsional)
+                    <input
+                      value={aiInstr}
+                      onChange={(e) => setAiInstr(e.target.value)}
+                      placeholder="Contoh: untuk teknisi baru, tekankan K3 dan LOTO"
+                    />
+                  </label>
+                  <div className="field full">
+                    <button type="button" className="btn" disabled={aiBusy || !videoCount} onClick={runVideoAi}>
+                      <Video size={15} />
+                      {aiBusy
+                        ? "AI sedang menonton video... (bisa 1–3 menit)"
+                        : `Susun ${videoCount || ""} modul dari video`}
+                    </button>
+                    <span className="tiny muted">
+                      Hanya video publik, maksimal 8 video dan 60 menit per video. Isi modul diambil dari video, bukan SOP resmi.
+                    </span>
+                  </div>
+                </>
+              ) : (
+              <>
               <div className="field">
                 <span>Jumlah</span>
                 <div className="assign-filters">
@@ -526,6 +713,8 @@ export default function CourseBuilderModal({
                   {aiBusy ? "AI sedang menyusun... (bisa 1–2 menit)" : "Buat Draf dengan AI"}
                 </button>
               </div>
+              </>
+              )}
             </div>
           )}
         </div>

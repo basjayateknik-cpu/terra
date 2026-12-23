@@ -69,7 +69,33 @@ def _body(pdf, text):
         pdf.ln(3)
 
 
-def _lesson(pdf, course, lesson, index, total, competency_codes):
+def _figures(pdf, figures):
+    """Figures from the source document, each scaled to the text width and kept whole on one page."""
+    from PIL import Image
+    width = pdf.w - pdf.l_margin - pdf.r_margin
+    max_h = 105
+    for n, (path, caption) in enumerate(figures, 1):
+        try:
+            with Image.open(path) as im:
+                w_px, h_px = im.size
+        except Exception:
+            continue
+        w = width
+        h = w * h_px / w_px
+        if h > max_h:
+            h, w = max_h, max_h * w_px / h_px
+        if pdf.get_y() + h + 10 > pdf.h - pdf.b_margin:
+            pdf.add_page()
+        pdf.ln(2)
+        pdf.image(path, x=pdf.l_margin + (width - w) / 2, y=pdf.get_y(), w=w, h=h)
+        pdf.set_y(pdf.get_y() + h + 1.5)
+        pdf.set_font('Helvetica', 'I', 8.5)
+        pdf.set_text_color(*MUTED)
+        pdf.multi_cell(0, 4.5, clean(f'Gambar {n}. Dari materi sumber: {caption}'), align='C', new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.ln(3)
+
+
+def _lesson(pdf, course, lesson, index, total, competency_codes, figures=()):
     pdf.add_page()
     pdf.set_font('Helvetica', 'B', 9)
     pdf.set_text_color(*PRIMARY)
@@ -87,6 +113,8 @@ def _lesson(pdf, course, lesson, index, total, competency_codes):
     pdf.ln(8)
     if lesson.get('body'):
         _body(pdf, lesson['body'])
+    if figures:
+        _figures(pdf, figures)
     if lesson.get('url'):
         pdf.ln(2)
         pdf.set_font('Helvetica', 'B', 10)
@@ -127,7 +155,12 @@ def render_course_pdf(course, lessons):
         pdf.set_font('Helvetica', '', 9)
         pdf.set_text_color(*MUTED)
         pdf.cell(0, 5, clean(f'Durasi {course.duration_minutes} menit  |  Dicetak {timezone.localdate():%d-%m-%Y}'))
+    from .material_images import assign_images
+    try:
+        figures = assign_images(course, lessons)
+    except Exception:
+        figures = {}  # a broken source file must not block the text handout
     for l in lessons:
         index = next((i for i, x in enumerate(all_lessons, 1) if str(x.get('id')) == str(l.get('id'))), 1)
-        _lesson(pdf, course, l, index, len(all_lessons), codes)
+        _lesson(pdf, course, l, index, len(all_lessons), codes, figures.get(str(l.get('id')), ()))
     return bytes(pdf.output())

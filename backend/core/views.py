@@ -16,6 +16,7 @@ from .models import *
 from .serializers import *
 from .permissions import *
 from .tasks import analyze_material,call_sumopod,ai_generate_course,extract_path
+from .video_course import MAX_VIDEOS,ai_course_from_videos,youtube_id,youtube_search_details
 from . import ai_features as ai
 
 def run_ai(user,action,obj,fn,detail=None):
@@ -215,12 +216,22 @@ class CourseViewSet(viewsets.ModelViewSet):
         response=HttpResponse(render_course_pdf(course,lessons),content_type='application/pdf')
         response['Content-Disposition']=('attachment' if request.query_params.get('download')=='1' else 'inline')+f'; filename="{name}"'
         return response
+    @action(detail=False)
+    def video_search(self,request):
+        require_admin(request.user)
+        cfg=AISetting.objects.order_by('id').first()
+        if not (cfg and cfg.youtube_api_key): raise ValidationError('API key YouTube belum diisi di Administrasi → Pengaturan AI.')
+        q=str(request.query_params.get('q') or '').strip()[:120]
+        if not q: raise ValidationError('Isi kata kunci pencarian video.')
+        try: return Response(youtube_search_details(cfg.youtube_api_key,q))
+        except RuntimeError as e: raise ValidationError(str(e))
     @action(detail=False,methods=['post'])
     def generate(self,request):
         require_admin(request.user)
         cfg=AISetting.objects.order_by('id').first()
-        if not (cfg and cfg.enabled and cfg.api_key.strip()): raise ValidationError('AI belum aktif. Isi API key di Administrasi → Pengaturan AI.')
         data=request.data
+        if str(data.get('mode') or '')=='video': return self._generate_from_videos(request,cfg)
+        if not (cfg and cfg.enabled and cfg.api_key.strip()): raise ValidationError('AI belum aktif. Isi API key di Administrasi → Pengaturan AI.')
         def as_list(key):
             v=data.getlist(key) if hasattr(data,'getlist') else data.get(key,[])
             if isinstance(v,str): v=[v]
@@ -261,6 +272,25 @@ class CourseViewSet(viewsets.ModelViewSet):
         try: result=ai_generate_course(cfg,sources,mode=mode,lessons_count=n_lessons,questions_count=n_questions,instructions=str(data.get('instructions') or '').strip()[:1000],existing_lessons=existing)
         except (ValueError,RuntimeError) as e: raise ValidationError(str(e))
         audit(request.user,'course.ai_generate',cfg,{'mode':mode,'sources':[s[0] for s in sources],'model':cfg.model})
+        return Response(result)
+    def _generate_from_videos(self,request,cfg):
+        if not (cfg and cfg.gemini_api_key): raise ValidationError('API key Gemini belum diisi di Administrasi → Pengaturan AI.')
+        data=request.data
+        raw=data.getlist('videos') if hasattr(data,'getlist') else data.get('videos',[])
+        if isinstance(raw,str): raw=[raw]
+        urls=[];seen=set()
+        for item in raw:
+            for line in str(item).split():
+                vid=youtube_id(line)
+                if not vid: raise ValidationError(f'Bukan tautan YouTube yang valid: {line[:80]}')
+                if vid not in seen: seen.add(vid);urls.append(vid)
+        if not urls: raise ValidationError('Pilih atau tempel minimal satu video YouTube.')
+        if len(urls)>MAX_VIDEOS: raise ValidationError(f'Maksimal {MAX_VIDEOS} video per sekali susun.')
+        try: n_q=max(1,min(5,int(data.get('questions_per_video') or 3)))
+        except (TypeError,ValueError): raise ValidationError('Jumlah soal per video tidak valid.')
+        try: result=ai_course_from_videos(cfg,urls,n_q,str(data.get('instructions') or '').strip()[:1000],str(data.get('topic') or '').strip()[:200])
+        except (ValueError,RuntimeError) as e: raise ValidationError(str(e))
+        audit(request.user,'course.ai_generate',cfg,{'mode':'video','videos':urls,'model':cfg.gemini_model})
         return Response(result)
     @action(detail=True,methods=['post'])
     def assign(self,request,pk=None):
@@ -677,7 +707,7 @@ def get_ai_setting():
 
 def serialize_ai_setting(cfg):
     key=cfg.api_key or ''
-    return {'provider':cfg.provider,'base_url':cfg.base_url,'model':cfg.model,'enabled':cfg.enabled,'has_api_key':bool(key),'api_key_masked':mask_secret(key),'updated_at':cfg.updated_at}
+    return {'provider':cfg.provider,'base_url':cfg.base_url,'model':cfg.model,'enabled':cfg.enabled,'has_api_key':bool(key),'api_key_masked':mask_secret(key),'has_youtube_key':bool(cfg.youtube_api_key),'youtube_key_masked':mask_secret(cfg.youtube_api_key),'has_gemini_key':bool(cfg.gemini_api_key),'gemini_key_masked':mask_secret(cfg.gemini_api_key),'gemini_model':cfg.gemini_model,'updated_at':cfg.updated_at}
 
 def get_cmms_setting():
     cfg=CMMSSetting.objects.order_by('id').first()
@@ -707,8 +737,22 @@ def ai_settings_view(request):
         cfg.api_key=''; key_updated=True
     elif new_key:
         cfg.api_key=new_key; key_updated=True
+    yt_updated=False
+    if data.get('clear_youtube_api_key'):
+        cfg.youtube_api_key=''; yt_updated=True
+    elif str(data.get('youtube_api_key') or '').strip():
+        cfg.youtube_api_key=str(data['youtube_api_key']).strip(); yt_updated=True
+    gm_updated=False
+    if data.get('clear_gemini_api_key'):
+        cfg.gemini_api_key=''; gm_updated=True
+    elif str(data.get('gemini_api_key') or '').strip():
+        cfg.gemini_api_key=str(data['gemini_api_key']).strip(); gm_updated=True
+    if 'gemini_model' in data:
+        gmodel=str(data.get('gemini_model') or '').strip().removeprefix('models/')
+        if not re.fullmatch(r'[A-Za-z0-9._-]{1,100}',gmodel): raise ValidationError('Nama model Gemini tidak valid.')
+        cfg.gemini_model=gmodel
     cfg.provider=provider; cfg.base_url=base_url; cfg.model=model; cfg.enabled=enabled; cfg.updated_by=request.user; cfg.save()
-    audit(request.user,'ai.settings.update',cfg,{'provider':provider,'model':model,'base_url':base_url,'enabled':enabled,'api_key_updated':key_updated})
+    audit(request.user,'ai.settings.update',cfg,{'provider':provider,'model':model,'base_url':base_url,'enabled':enabled,'api_key_updated':key_updated,'youtube_key_updated':yt_updated,'gemini_key_updated':gm_updated,'gemini_model':cfg.gemini_model})
     return Response(serialize_ai_setting(cfg))
 
 @api_view(['POST'])

@@ -371,6 +371,9 @@ export default function App() {
       base_url: "https://ai.sumopod.com/v1",
       model: "gpt-6-luna",
       api_key: "",
+      youtube_api_key: "",
+      gemini_api_key: "",
+      gemini_model: "gemini-2.5-flash",
       enabled: true,
     }),
     [showAiKey, setShowAiKey] = useState(false),
@@ -422,6 +425,9 @@ export default function App() {
       base_url: cfg.base_url || "https://ai.sumopod.com/v1",
       model: cfg.model || "gpt-6-luna",
       api_key: "",
+      youtube_api_key: "",
+      gemini_api_key: "",
+      gemini_model: cfg.gemini_model || "gemini-2.5-flash",
       enabled: cfg.enabled ?? true,
     });
   }
@@ -3653,9 +3659,16 @@ export default function App() {
                     ...(aiForm.api_key.trim()
                       ? { api_key: aiForm.api_key.trim() }
                       : {}),
+                    ...(aiForm.youtube_api_key.trim()
+                      ? { youtube_api_key: aiForm.youtube_api_key.trim() }
+                      : {}),
+                    ...(aiForm.gemini_api_key.trim()
+                      ? { gemini_api_key: aiForm.gemini_api_key.trim() }
+                      : {}),
+                    gemini_model: aiForm.gemini_model.trim() || "gemini-2.5-flash",
                   });
                   setAiConfig(res);
-                  setAiForm((f) => ({ ...f, api_key: "" }));
+                  setAiForm((f) => ({ ...f, api_key: "", youtube_api_key: "", gemini_api_key: "" }));
                 }, "Pengaturan AI Sumopod berhasil disimpan.");
               }}
             >
@@ -3730,6 +3743,98 @@ export default function App() {
                     utuh ke browser.
                   </small>
                 </label>
+                <label className="field full">
+                  <span>API Key YouTube Data API v3 (opsional)</span>
+                  <input
+                    type="password"
+                    value={aiForm.youtube_api_key}
+                    onChange={(e) =>
+                      setAiForm((f) => ({ ...f, youtube_api_key: e.target.value }))
+                    }
+                    placeholder={
+                      aiConfig?.has_youtube_key
+                        ? `Tersimpan (${aiConfig.youtube_key_masked}) — isi untuk mengganti`
+                        : "AIza..."
+                    }
+                    autoComplete="off"
+                  />
+                  <small className="muted">
+                    Jika diisi, saat AI menyusun modul TERA mencari video
+                    YouTube berbahasa Indonesia yang relevan untuk tiap modul.
+                    Periksa video sebelum menyimpan kelas.
+                    {aiConfig?.has_youtube_key && (
+                      <>
+                        {" "}
+                        <button
+                          type="button"
+                          className="btn ghost sm"
+                          disabled={busy}
+                          onClick={async () => {
+                            await run(async () => {
+                              const res = await api("ai-settings/", "PATCH", {
+                                clear_youtube_api_key: true,
+                              });
+                              setAiConfig(res);
+                            }, "API Key YouTube dihapus.");
+                          }}
+                        >
+                          Hapus key YouTube
+                        </button>
+                      </>
+                    )}
+                  </small>
+                </label>
+                <label className="field">
+                  <span>API Key Gemini (opsional)</span>
+                  <input
+                    type="password"
+                    value={aiForm.gemini_api_key}
+                    onChange={(e) =>
+                      setAiForm((f) => ({ ...f, gemini_api_key: e.target.value }))
+                    }
+                    placeholder={
+                      aiConfig?.has_gemini_key
+                        ? `Tersimpan (${aiConfig.gemini_key_masked}) — isi untuk mengganti`
+                        : "Dari aistudio.google.com"
+                    }
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="field">
+                  <span>Model Gemini</span>
+                  <input
+                    value={aiForm.gemini_model}
+                    onChange={(e) =>
+                      setAiForm((f) => ({ ...f, gemini_model: e.target.value }))
+                    }
+                    placeholder="gemini-2.5-flash"
+                  />
+                </label>
+                <small className="muted full">
+                  Gemini menonton video YouTube lalu menulis modul dan kuis dari
+                  isinya (Buat Kelas → Buat dengan AI → Dari video YouTube). Jika
+                  model sedang sibuk, TERA otomatis mencoba model Gemini lain.
+                  {aiConfig?.has_gemini_key && (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        className="btn ghost sm"
+                        disabled={busy}
+                        onClick={async () => {
+                          await run(async () => {
+                            const res = await api("ai-settings/", "PATCH", {
+                              clear_gemini_api_key: true,
+                            });
+                            setAiConfig(res);
+                          }, "API Key Gemini dihapus.");
+                        }}
+                      >
+                        Hapus key Gemini
+                      </button>
+                    </>
+                  )}
+                </small>
                 <label
                   className="check-row full"
                   style={{ borderBottom: 0, paddingLeft: 0 }}
@@ -3850,6 +3955,12 @@ export default function App() {
             .filter((m) => m.extraction_status === "ready" || m.status === "published")
             .map((m) => ({ value: m.id, label: m.title }))}
           onGenerate={(fd) => api("courses/generate/", "POST", fd)}
+          videoEnabled={!!aiConfig?.has_gemini_key}
+          onVideoSearch={
+            aiConfig?.has_youtube_key
+              ? (q) => api("courses/video_search/?q=" + encodeURIComponent(q))
+              : undefined
+          }
           onReview={(payload) => api("ai/course-review/", "POST", payload)}
           onLessonTool={(action, title, body) =>
             api("ai/lesson-tool/", "POST", { action, title, body })

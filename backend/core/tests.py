@@ -498,3 +498,96 @@ class TeraBusinessTests(APITestCase):
             def __exit__(s,*a): return False
         with patch('urllib.request.urlopen',return_value=R(_j.dumps({'choices':[{'finish_reason':'length','message':{'content':'{"a":'}}]}).encode())):
             with self.assertRaises(TruncatedAI): call_sumopod('https://x','k','m',[])
+    def test_course_pdf_includes_source_figures(self):
+        import io as _io,tempfile
+        from fpdf import FPDF
+        from PIL import Image
+        from pypdf import PdfReader
+        def png(color,size):
+            b=_io.BytesIO();Image.new('RGB',size,color).save(b,'PNG');b.seek(0);return b
+        src=FPDF();logo=png('black',(300,300))
+        for text,color in [('Evaporator chiller tekanan pemeriksaan kondensor','red'),('Panel listrik breaker isolasi penguncian','blue')]:
+            src.add_page();src.set_font('Helvetica','',12);src.cell(0,10,text)
+            src.image(logo,x=10,y=250,w=20)  # same image on every page: a letterhead, must be skipped
+            src.image(png(color,(400,300)),x=10,y=40,w=100)
+        src.add_page();src.set_font('Helvetica','',12);src.cell(0,10,'Penutup');src.image(logo,x=10,y=250,w=20)
+        with tempfile.TemporaryDirectory() as media, self.settings(MEDIA_ROOT=media):
+            m=Material.objects.create(title='SOP Chiller',file=SimpleUploadedFile('sop.pdf',bytes(src.output()),content_type='application/pdf'),status='published',created_by=self.admin.user)
+            self.course.lessons=[{'id':'1','title':'Panel listrik','body':'Isolasi breaker panel listrik sebelum penguncian.','material':m.id},
+                                 {'id':'2','title':'Chiller','body':'Periksa tekanan evaporator dan kondensor chiller.','material':m.id}];self.course.save()
+            from .material_images import assign_images,material_images
+            self.assertEqual(len(material_images(m)),2)
+            figs=assign_images(self.course,self.course.lessons)
+            self.assertEqual([len(figs['1']),len(figs['2'])],[1,1])
+            self.assertEqual(Image.open(figs['2'][0][0]).getpixel((5,5))[0]>200,True)  # red evaporator figure went to the chiller lesson
+            self.as_user(self.worker)
+            r=self.client.get(f'/api/courses/{self.course.id}/pdf/?lesson=2')
+            page=PdfReader(_io.BytesIO(r.content)).pages[0]
+            self.assertEqual(len(page.images),1);self.assertIn('SOP Chiller',page.extract_text())
+    @patch('core.tasks.youtube_search')
+    @patch('core.tasks.call_sumopod')
+    def test_ai_generate_attaches_distinct_youtube_videos(self,mock_ai,mock_yt):
+        import json as _j
+        from .tasks import ai_generate_course
+        cfg=AISetting.objects.create(api_key='sk-test-123456',enabled=True,youtube_api_key='AIza-test')
+        mock_ai.return_value=_j.dumps({'lessons':[{'title':'AHU','body':'Isi AHU','video_query':'perawatan AHU'},{'title':'Filter','body':'Isi filter'},{'title':'Manual','body':'x'}],'note':''})
+        hits={'perawatan AHU':[('vidAAAAAAA1','AHU 1')],'Filter':[('vidAAAAAAA1','AHU 1'),('vidBBBBBBB2','Filter')],'Manual':[]}
+        mock_yt.side_effect=lambda key,q,**kw: hits.get(q,[])
+        out=ai_generate_course(cfg,[('src','teks sumber',None)],mode='lessons',lessons_count=3)
+        self.assertEqual([l.get('url') for l in out['lessons']],['https://www.youtube.com/watch?v=vidAAAAAAA1','https://www.youtube.com/watch?v=vidBBBBBBB2',None])
+        self.assertTrue(all('_video_query' not in l for l in out['lessons']));self.assertIn('2 dari 3',out['note'])
+        self.assertEqual(mock_yt.call_args_list[0].args[0],'AIza-test')
+        cfg.youtube_api_key='';cfg.save();mock_yt.reset_mock()
+        out=ai_generate_course(cfg,[('src','teks sumber',None)],mode='lessons',lessons_count=3)
+        mock_yt.assert_not_called();self.assertNotIn('url',out['lessons'][0])
+    def test_ai_settings_youtube_key_masked(self):
+        self.as_user(self.admin)
+        r=self.client.patch('/api/ai-settings/',{'youtube_api_key':'AIzaSECRETVALUE1234'},format='json')
+        self.assertTrue(r.data['has_youtube_key']);self.assertNotIn('SECRETVALUE',str(r.data))
+        self.assertEqual(AISetting.objects.get().youtube_api_key,'AIzaSECRETVALUE1234')
+        r=self.client.patch('/api/ai-settings/',{'model':'gpt-6-luna'},format='json');self.assertTrue(r.data['has_youtube_key'])
+        r=self.client.patch('/api/ai-settings/',{'clear_youtube_api_key':True},format='json');self.assertFalse(r.data['has_youtube_key'])
+    def test_youtube_id_parsing(self):
+        from .video_course import youtube_id
+        for u in ['https://www.youtube.com/watch?v=VhM9f_wlY9I','https://youtu.be/VhM9f_wlY9I?t=30','https://m.youtube.com/watch?feature=x&v=VhM9f_wlY9I','https://www.youtube.com/shorts/VhM9f_wlY9I','VhM9f_wlY9I']:
+            self.assertEqual(youtube_id(u),'VhM9f_wlY9I',u)
+        for u in ['https://vimeo.com/123','https://evil.com/?v=VhM9f_wlY9I&youtube','']: self.assertIsNone(youtube_id(u),u)
+    @patch('core.video_course.youtube_details')
+    @patch('core.video_course.gemini_video_module')
+    def test_course_from_videos(self,mock_gm,mock_det):
+        from .video_course import watch_url
+        AISetting.objects.create(api_key='',enabled=False,gemini_api_key='gm-key',youtube_api_key='yt-key')
+        mock_det.return_value={'aaaaaaaaaaa':{'title':'AHU','seconds':600},'bbbbbbbbbbb':{'title':'Musik','seconds':200},'ccccccccccc':{'title':'Rusak','seconds':300}}
+        def gm(key,model,vid,n,instr,topic):
+            if vid=='ccccccccccc': raise RuntimeError('Gemini HTTP 400: video privat')
+            if vid=='bbbbbbbbbbb': return {'relevant':False,'title':'x','body':'y','note':'video musik'}
+            return {'relevant':True,'title':'Perawatan AHU','body':'Langkah (03:08)','quiz':[{'question':'Q1','options':['a','b','c','d'],'answer':2},{'question':'bad','options':['a'],'answer':0},{'question':'Q3','options':['a','b'],'answer':1},{'question':'extra','options':['a','b'],'answer':0}]}
+        mock_gm.side_effect=gm
+        self.as_user(self.admin)
+        r=self.client.post('/api/courses/generate/',{'mode':'video','videos':['https://youtu.be/aaaaaaaaaaa','https://www.youtube.com/watch?v=bbbbbbbbbbb\nccccccccccc','aaaaaaaaaaa'],'questions_per_video':3,'topic':'Perawatan AHU'})
+        self.assertEqual(r.status_code,200,r.data)
+        self.assertEqual(mock_gm.call_count,3)  # duplicate URL processed once
+        self.assertEqual([l['url'] for l in r.data['lessons']],[watch_url('aaaaaaaaaaa')])
+        self.assertEqual([q['question'] for q in r.data['quiz']],['Q1','Q3'])
+        self.assertIn('video musik',r.data['note']);self.assertIn('video privat',r.data['note']);self.assertEqual(r.data['title'],'Perawatan AHU')
+        self.assertEqual(AuditLog.objects.filter(action='course.ai_generate').count(),1)
+        mock_det.return_value={'aaaaaaaaaaa':{'title':'Panjang','seconds':4000}}
+        r=self.client.post('/api/courses/generate/',{'mode':'video','videos':'aaaaaaaaaaa'});self.assertEqual(r.status_code,400);self.assertIn('60 menit',str(r.data))
+        self.assertEqual(self.client.post('/api/courses/generate/',{'mode':'video','videos':'https://vimeo.com/1'}).status_code,400)
+        self.assertEqual(self.client.post('/api/courses/generate/',{'mode':'video','videos':' '.join(f'{c*11}' for c in 'defghijkl')}).status_code,400)
+        self.as_user(self.worker);self.assertEqual(self.client.post('/api/courses/generate/',{'mode':'video','videos':'aaaaaaaaaaa'}).status_code,403)
+    @patch('core.video_course.youtube_details',return_value={'aaaaaaaaaaa':{'title':'AHU lengkap','channel':'Ch','seconds':754,'thumbnail':'t'}})
+    @patch('core.video_course.youtube_search',return_value=[('aaaaaaaaaaa','AHU')])
+    def test_video_search(self,mock_s,mock_d):
+        self.as_user(self.admin)
+        self.assertEqual(self.client.get('/api/courses/video_search/?q=ahu').status_code,400)  # no key yet
+        AISetting.objects.create(youtube_api_key='yt-key')
+        r=self.client.get('/api/courses/video_search/?q=ahu')
+        self.assertEqual(r.data[0]['duration'],'12:34');self.assertEqual(r.data[0]['url'],'https://www.youtube.com/watch?v=aaaaaaaaaaa')
+        self.as_user(self.worker);self.assertEqual(self.client.get('/api/courses/video_search/?q=ahu').status_code,403)
+    def test_ai_settings_gemini(self):
+        self.as_user(self.admin)
+        r=self.client.patch('/api/ai-settings/',{'gemini_api_key':'AQ.SECRETGEMINI99','gemini_model':'models/gemini-3.5-flash'},format='json')
+        self.assertTrue(r.data['has_gemini_key']);self.assertNotIn('SECRETGEMINI',str(r.data));self.assertEqual(r.data['gemini_model'],'gemini-3.5-flash')
+        self.assertEqual(self.client.patch('/api/ai-settings/',{'gemini_model':'x/../y'},format='json').status_code,400)
+        self.assertFalse(self.client.patch('/api/ai-settings/',{'clear_gemini_api_key':True},format='json').data['has_gemini_key'])
