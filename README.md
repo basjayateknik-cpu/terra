@@ -18,7 +18,7 @@ docker compose up --build
 
    Atau klik dua kali **START_DOCKER.bat** (Windows) / jalankan `./start_docker.sh` (macOS/Linux). Skrip ini menjalankan kedua langkah di atas di latar belakang. Lihat log dengan `docker compose logs -f`.
 
-4. Tunggu migrasi serta build selesai, lalu buka **http://localhost:3000**.
+4. Tunggu migrasi serta build selesai, lalu buka **http://localhost:3001**.
 5. Username awal: `admin` atau `hr`. Akun lain dibuat dari **Administrasi → Data Karyawan** atau sync karyawan CMMS. Data demo (akun dan kelas contoh) hanya dimuat bila `seed_demo` dijalankan tanpa `--no-demo`. Kata sandi awal dibuat acak oleh langkah pertama dan ditampilkan di terminal. Jika terlewat, lihat `SEED_PASSWORD` pada `.env` lokal. Jangan membagikan berkas tersebut.
 6. Klik avatar di kanan atas untuk mengganti kata sandi akun. Ganti semua kata sandi awal sebelum uji dengan pengguna lain.
 

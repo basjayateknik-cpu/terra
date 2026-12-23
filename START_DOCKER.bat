@@ -12,7 +12,7 @@ if errorlevel 1 goto failed
 docker compose up --build -d
 if errorlevel 1 goto failed
 echo.
-echo TERA berjalan di http://localhost:3000  (log: docker compose logs -f, berhenti: docker compose down)
+echo TERA berjalan di http://localhost:3001  (log: docker compose logs -f, berhenti: docker compose down)
 pause
 exit /b 0
 :failed

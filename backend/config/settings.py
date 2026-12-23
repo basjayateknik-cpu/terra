@@ -28,7 +28,7 @@ STATIC_URL='/static/'
 STATIC_ROOT=BASE_DIR/'staticfiles'
 MEDIA_ROOT=BASE_DIR/'private_uploads'
 DEFAULT_AUTO_FIELD='django.db.models.BigAutoField'
-CSRF_TRUSTED_ORIGINS=os.environ.get('CSRF_TRUSTED_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(',')
+CSRF_TRUSTED_ORIGINS=os.environ.get('CSRF_TRUSTED_ORIGINS','http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001').split(',')
 SESSION_COOKIE_HTTPONLY=True
 SESSION_COOKIE_SAMESITE='Lax'
 SESSION_COOKIE_SECURE=os.environ.get('COOKIE_SECURE','0')=='1'
