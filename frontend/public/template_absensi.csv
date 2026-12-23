@@ -1,0 +1,3 @@
+nik,period,working_days,present_days,late_days,leave_days,sick_days,absent_days,notes
+CONTOH-001,2026-12,22,21,1,1,0,0,Rekap mesin absensi site
+CONTOH-002,2026-12,22,22,0,0,0,0,Hadir penuh tepat waktu

@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
-  experimental: { proxyClientMaxBodySize: "25mb" },
+  experimental: { proxyClientMaxBodySize: "25mb", proxyTimeout: 180000 },
   async rewrites() {
     return [
       {

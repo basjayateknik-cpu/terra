@@ -16,8 +16,10 @@ python setup_tera.py
 docker compose up --build
 ```
 
+   Atau klik dua kali **START_DOCKER.bat** (Windows) / jalankan `./start_docker.sh` (macOS/Linux). Skrip ini menjalankan kedua langkah di atas di latar belakang. Lihat log dengan `docker compose logs -f`.
+
 4. Tunggu migrasi serta build selesai, lalu buka **http://localhost:3000**.
-5. Username awal: `admin`, `manager`, `asesor`, `karyawan`, atau `hr`. Kata sandi awal dibuat acak oleh langkah pertama dan ditampilkan di terminal. Jika terlewat, lihat `SEED_PASSWORD` pada `.env` lokal. Jangan membagikan berkas tersebut.
+5. Username awal: `admin` atau `hr`. Akun lain dibuat dari **Administrasi → Data Karyawan** atau sync karyawan CMMS. Data demo (akun dan kelas contoh) hanya dimuat bila `seed_demo` dijalankan tanpa `--no-demo`. Kata sandi awal dibuat acak oleh langkah pertama dan ditampilkan di terminal. Jika terlewat, lihat `SEED_PASSWORD` pada `.env` lokal. Jangan membagikan berkas tersebut.
 6. Klik avatar di kanan atas untuk mengganti kata sandi akun. Ganti semua kata sandi awal sebelum uji dengan pengguna lain.
 
 `docker compose down` menghentikan layanan. Data tetap berada pada volume. Jangan menambahkan `-v` bila data ingin dipertahankan. Port dibatasi ke komputer lokal pada konfigurasi ini.
@@ -64,7 +66,7 @@ Buka http://localhost:3000. Mode ini menggunakan SQLite dan menjalankan ekstraks
 3. Buka **Materi dan Pemetaan → Unggah Materi**. Unggah PDF yang memiliki teks, DOCX, PPTX, TXT atau MD. Maksimal 20 MB.
 4. Tinjau usulan kata kunci, kutipan dan kode kompetensi. Tambahkan atau hapus pilihan, isi alasan pengesahan, lalu terbitkan. Materi terbit tidak dapat ditimpa; unggah versi baru.
 5. **Katalog Pelatihan → Buat Pelatihan** menyediakan pembuatan kelas satu materi utama, tautan sumber, dan satu pertanyaan kuis opsional. Pilih materi terbit serta kompetensi pendukung. Peserta dapat mengunduh berkas terkait dari halaman belajarnya. API mendukung beberapa materi dan pertanyaan. Penyunting kuis visual lanjutan belum tersedia.
-6. **Pembelajaran Saya → Tugaskan Pelatihan** untuk memberikan kelas kepada karyawan. Masuk sebagai `karyawan` untuk membaca materi dan mengikuti tiga kelas demonstrasi dengan kuis.
+6. **Pembelajaran Saya → Tugaskan Pelatihan** untuk memberikan kelas kepada karyawan. Masuk sebagai karyawan yang ditugaskan untuk membaca materi dan mengikuti kelas beserta kuisnya.
 7. **Asesmen → Jadwalkan Asesmen**. Peserta mengirim uraian dan berkas bukti. Masuk sebagai asesor yang ditunjuk untuk menilai rubrik serta mengesahkan. Penyelesaian kelas dan kuis tidak mengubah kompetensi.
 8. **Rencana Pengembangan**: buat sasaran, mentor, tenggat dan pelatihan pendukung. Pengesahan menugaskan kelas bila tersedia.
 9. **HSE** dan **Kinerja**: catat data beserta bukti, kemudian validasi melalui atasan. Data kosong tidak menjadi nol; temuan kritis terbuka menahan skor HSE.
@@ -86,13 +88,13 @@ Backend memeriksa kewenangan pada setiap operasi. Asesor harus ditunjuk pada ase
 
 - `backend/core/data/som_seed.json` diturunkan dari dua workbook rancangan SOM: matriks kompetensi/KPI revisi November 2026 dan katalog materi YouTube/PPT. Register kandidat berisi 53 materi. Nama contoh karyawan bukan data personel aktual.
 - Sumber eksternal dari katalog tidak diperiksa ulang dalam pengembangan ini. Kandidat tetap draf dan tidak disamakan dengan materi resmi perusahaan.
-- Tiga kelas yang sudah terbit merupakan contoh demonstrasi alur, bukan prosedur operasional atau pelatihan otorisasi.
+- Kelas demonstrasi hanya dimuat dengan `python backend/manage.py seed_demo` (tanpa `--no-demo`) dan bukan prosedur operasional atau pelatihan otorisasi.
 - Logo modular T mengikuti desain yang disetujui, dengan simbol Jaya dalam modul hijau kebiruan. Navbar memakai logo navy di kotak putih; logo Jaya lengkap ditampilkan di bawah.
 - Font Inter disertakan secara lokal dengan lisensi pada `frontend/public/INTER-LICENSE.txt`.
 
 ## Batas versi pilot
 
-- Pemetaan otomatis menggunakan pencocokan kata kunci lokal, **belum model AI semantik/LLM**. Nilai kecocokan bukan tingkat keyakinan terkalibrasi. Publikasi memerlukan peninjauan manusia.
+- Fitur AI (Sumopod, diatur di **Administrasi → Pengaturan AI**) hanya membuat draf/saran dan tidak menyimpan apa pun tanpa tindakan pengguna: pemetaan materi, penyusunan kelas dari dokumen, PDF modul, tutor peserta (Tanya AI), saran rubrik asesor, saran pengembangan dan mentor, ringkasan kinerja tim, analisis kuis, ide kelas dari WO, pemeriksaan kelas, dan alat per modul (ringkasan, checklist, sederhanakan, terjemahkan). Nama karyawan diganti kode sebelum dikirim pada saran pengembangan dan ringkasan tim; uraian bukti asesmen dan isi materi dikirim apa adanya. Tanpa API key, pemetaan kembali ke kata kunci lokal dan tombol AI disembunyikan. Pastikan penggunaan layanan AI eksternal sesuai kebijakan data perusahaan.
 - OCR, transkripsi video, SCORM/xAPI, konferensi video, sertifikat PDF dan email/notifikasi terjadwal belum diimplementasikan. Video dapat dirujuk melalui tautan yang ditinjau pengelola.
 - Integrasi CMMS tersedia lewat CSV; **konektor API dan integrasi absensi langsung belum aktif** karena spesifikasi sistem sumber belum tersedia.
 - KPI berupa indikator rasio per catatan, belum mesin pembobotan menyeluruh. HSE berupa observasi per kriteria, belum agregasi enam kriteria per jabatan. Jangan menggunakan skor pilot untuk keputusan remunerasi otomatis.

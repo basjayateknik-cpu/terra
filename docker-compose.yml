@@ -11,11 +11,13 @@ services:
       test: ["CMD-SHELL", "pg_isready -U tera"]
       interval: 5s
       retries: 15
+    restart: unless-stopped
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
+    restart: unless-stopped
   backend:
     build: ./backend
     env_file: .env
@@ -26,6 +28,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
     volumes:
       - uploads:/app/backend/private_uploads
   worker:
@@ -39,6 +44,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
     volumes:
       - uploads:/app/backend/private_uploads
   frontend:
@@ -47,6 +55,7 @@ services:
       - "127.0.0.1:3000:3000"
     depends_on:
       - backend
+    restart: unless-stopped
 volumes:
   postgres_data:
   redis_data:

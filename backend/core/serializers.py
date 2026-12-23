@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 from .models import *
+from .permissions import is_admin
 
 def validate_upload(file):
     if not file: return file
@@ -95,7 +96,13 @@ class CourseSerializer(serializers.ModelSerializer):
     quiz=serializers.JSONField(write_only=True,required=False)
     def get_competency_codes(self,obj): return list(obj.competencies.values_list('code',flat=True))
     def get_quiz_questions(self,obj): return [{'id':q['id'],'question':q['question'],'options':q['options']} for q in obj.quiz]
-    class Meta: model=Course; fields=['id','title','category','description','status','duration_minutes','materials','competencies','competency_codes','lessons','quiz','quiz_questions']
+    class Meta: model=Course; fields=['id','title','category','description','status','duration_minutes','pass_score','materials','competencies','competency_codes','lessons','quiz','quiz_questions']
+    def to_representation(self,obj):
+        data=super().to_representation(obj)
+        request=self.context.get('request')
+        # Admin/HR need the answer keys to edit a quiz; learners never receive them.
+        if request and is_admin(request.user): data['quiz']=obj.quiz
+        return data
     def validate(self,data):
         for m in data.get('materials',[]):
             if m.status!='published': raise serializers.ValidationError('Materi harus disahkan dan diterbitkan terlebih dahulu.')
@@ -103,9 +110,13 @@ class CourseSerializer(serializers.ModelSerializer):
         if not isinstance(lessons,list): raise serializers.ValidationError('Daftar materi harus berupa daftar.')
         ids=[]
         for item in lessons:
-            if not isinstance(item,dict) or not all(k in item for k in ['id','title','body']): raise serializers.ValidationError('Setiap materi memerlukan id, title, dan body.')
+            if not isinstance(item,dict) or not all(k in item for k in ['id','title']) or not str(item.get('title') or '').strip(): raise serializers.ValidationError('Setiap modul memerlukan id dan judul.')
+            item.setdefault('body','')
+            if not str(item['body']).strip() and not item.get('url') and not item.get('material'): raise serializers.ValidationError(f'Modul "{item["title"]}" memerlukan isi bacaan, tautan video/sumber, atau berkas materi.')
             ids.append(str(item['id']))
             if item.get('url') and not re.match(r'^https?://',item['url']): raise serializers.ValidationError('URL materi harus HTTP/HTTPS.')
+            if item.get('material') not in (None,''):
+                if type(item['material']) is not int or not Material.objects.filter(pk=item['material'],status='published').exists(): raise serializers.ValidationError(f'Berkas pada modul "{item["title"]}" harus materi yang sudah terbit.')
         if len(ids)!=len(set(ids)): raise serializers.ValidationError('ID materi harus unik.')
         quiz=data.get('quiz',self.instance.quiz if self.instance else [])
         if not isinstance(quiz,list): raise serializers.ValidationError('Kuis harus berupa daftar.')
@@ -184,6 +195,35 @@ class KPISerializer(serializers.ModelSerializer):
         for key in ['numerator','denominator','target']:
             v=d.get(key)
             if v is not None and (v<0 or v!=v or v==float('inf')): raise serializers.ValidationError('Nilai harus berupa angka terhingga dan tidak negatif.')
+        return d
+
+class AttendanceSummarySerializer(serializers.ModelSerializer):
+    employee_name=serializers.CharField(source='employee.name',read_only=True)
+    employee_nik=serializers.CharField(source='employee.nik',read_only=True)
+    site=serializers.CharField(source='employee.site',read_only=True)
+    attendance_rate=serializers.SerializerMethodField()
+    on_time_rate=serializers.SerializerMethodField()
+    def get_attendance_rate(self,o):
+        return round(min(o.present_days,o.working_days)/o.working_days*100,1) if o.working_days else None
+    def get_on_time_rate(self,o):
+        return round(max(o.present_days-o.late_days,0)/o.present_days*100,1) if o.present_days else None
+    class Meta:
+        model=AttendanceSummary
+        fields=['id','employee','employee_name','employee_nik','site','period','working_days','present_days','late_days','leave_days','sick_days','absent_days','source','notes','attendance_rate','on_time_rate','updated_at']
+        read_only_fields=['updated_at']
+    def validate(self,d):
+        period=d.get('period',self.instance.period if self.instance else '')
+        if not re.match(r'^\d{4}-(0[1-9]|1[0-2])$',period):
+            raise serializers.ValidationError('Periode absensi harus berformat YYYY-MM.')
+        working=d.get('working_days',self.instance.working_days if self.instance else 0)
+        present=d.get('present_days',self.instance.present_days if self.instance else 0)
+        late=d.get('late_days',self.instance.late_days if self.instance else 0)
+        if working<=0:
+            raise serializers.ValidationError('Jumlah hari kerja harus lebih dari 0.')
+        if present>working:
+            raise serializers.ValidationError('Jumlah hari hadir tidak boleh melebihi jumlah hari kerja.')
+        if late>present:
+            raise serializers.ValidationError('Jumlah hari terlambat tidak boleh melebihi jumlah hari hadir.')
         return d
 
 class WorkOrderSerializer(serializers.ModelSerializer):

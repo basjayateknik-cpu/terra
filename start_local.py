@@ -11,7 +11,7 @@ for line in (root/'.env').read_text().splitlines():
         k,v=line.split('=',1);env[k]=v
 runtime={**os.environ,**env}
 subprocess.check_call([str(python),'manage.py','migrate','--noinput'],cwd=root/'backend',env=runtime)
-subprocess.check_call([str(python),'manage.py','seed_demo','--password',env['SEED_PASSWORD']],cwd=root/'backend',env=runtime)
+subprocess.check_call([str(python),'manage.py','seed_demo','--no-demo','--password',env['SEED_PASSWORD']],cwd=root/'backend',env=runtime)
 children=[]
 try:
     children.append(subprocess.Popen([str(python),'manage.py','runserver','127.0.0.1:8000','--noreload'],cwd=root/'backend',env=runtime))

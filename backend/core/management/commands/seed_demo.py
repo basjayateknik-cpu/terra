@@ -15,13 +15,14 @@ class Command(BaseCommand):
     def handle(self,*args,**opts):
         password=opts['password'] or secrets.token_urlsafe(14)
         accounts=[('admin','Administrator TERA','ADM001','Chief','admin'),('manager','Budi Santoso','SOM001','Supervisor','manager'),('asesor','Dewi Lestari','SOM002','Senior teknisi','assessor'),('karyawan','Andi Pratama','SOM003','Teknisi','employee'),('hr','Pengelola HR','HR001','Admin engineering','hr')]
+        if opts['no_demo']: accounts=[a for a in accounts if a[0] in ('admin','hr')]
         profiles={};created=[]
         for username,name,nik,position,role in accounts:
             u,new=User.objects.get_or_create(username=username,defaults={'is_staff':role=='admin','is_superuser':role=='admin'})
             if new: u.set_password(password);u.save();created.append(username)
             e,_=Employee.objects.get_or_create(user=u,defaults={'name':name,'nik':nik,'position':position,'role':role,'field':'HVAC','site':'Gedung A'})
             profiles[username]=e
-        for username in ['asesor','karyawan']:
+        for username in ['asesor','karyawan'] if not opts['no_demo'] else []:
             if not profiles[username].manager_id: profiles[username].manager=profiles['manager'];profiles[username].save()
         admin=profiles['admin'].user
         data=json.loads((Path(__file__).resolve().parents[2]/'data/som_seed.json').read_text())

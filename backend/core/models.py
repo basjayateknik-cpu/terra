@@ -63,6 +63,7 @@ class Course(models.Model):
     description=models.TextField(blank=True)
     status=models.CharField(max_length=20,default='draft')
     duration_minutes=models.PositiveIntegerField(default=30)
+    pass_score=models.PositiveSmallIntegerField(default=70,validators=[MinValueValidator(0),MaxValueValidator(100)])
     materials=models.ManyToManyField(Material,blank=True)
     competencies=models.ManyToManyField(Competency,blank=True)
     lessons=models.JSONField(default=list)
@@ -136,6 +137,22 @@ class KPIEntry(models.Model):
     evidence=models.TextField(blank=True)
     status=models.CharField(max_length=20,default='draft')
 
+class AttendanceSummary(models.Model):
+    employee=models.ForeignKey(Employee,on_delete=models.CASCADE,related_name='attendance_records')
+    period=models.CharField(max_length=7)
+    working_days=models.PositiveIntegerField(default=22)
+    present_days=models.PositiveIntegerField(default=0)
+    late_days=models.PositiveIntegerField(default=0)
+    leave_days=models.PositiveIntegerField(default=0)
+    sick_days=models.PositiveIntegerField(default=0)
+    absent_days=models.PositiveIntegerField(default=0)
+    source=models.CharField(max_length=80,default='Input manual')
+    notes=models.TextField(blank=True)
+    updated_by=models.ForeignKey(User,null=True,blank=True,on_delete=models.SET_NULL)
+    updated_at=models.DateTimeField(auto_now=True)
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=['employee','period'],name='unique_attendance_period')]
+
 class WorkOrder(models.Model):
     source_system=models.CharField(max_length=80)
     external_id=models.CharField(max_length=100)
@@ -174,6 +191,17 @@ class CMMSSetting(models.Model):
     auth_type=models.CharField(max_length=20,default='bearer')
     api_token=models.CharField(max_length=300,blank=True,default='')
     strict_site=models.BooleanField(default=True)
+    enabled=models.BooleanField(default=True)
+    last_sync_at=models.DateTimeField(null=True,blank=True)
+    last_sync_status=models.CharField(max_length=300,blank=True,default='')
+    updated_by=models.ForeignKey(User,null=True,blank=True,on_delete=models.SET_NULL)
+    updated_at=models.DateTimeField(auto_now=True)
+
+class AttendanceAPISetting(models.Model):
+    source_system=models.CharField(max_length=80,default='CMMS Absensi')
+    endpoint_url=models.URLField(blank=True,default='')
+    auth_type=models.CharField(max_length=20,default='bearer')
+    api_token=models.CharField(max_length=300,blank=True,default='')
     enabled=models.BooleanField(default=True)
     last_sync_at=models.DateTimeField(null=True,blank=True)
     last_sync_status=models.CharField(max_length=300,blank=True,default='')

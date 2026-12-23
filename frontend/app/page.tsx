@@ -18,6 +18,7 @@ import {
   Menu,
   X,
   Users,
+  Sparkles,
   Layers,
   Upload,
   Plus,
@@ -41,6 +42,11 @@ import {
   KeyRound,
   Award,
 } from "lucide-react";
+import CoursePlayer from "./components/CoursePlayer";
+import CourseBuilderModal from "./components/CourseBuilderModal";
+import AssignCourseModal from "./components/AssignCourseModal";
+import { DevelopmentAdvisor, QuizReview, TeamSummary, WoIdeas } from "./components/AiPanels";
+import PerformanceView from "./components/PerformanceView";
 type Row = Record<string, any>;
 type Field = {
   name: string;
@@ -104,6 +110,7 @@ const resources = [
   "plans",
   "hse",
   "kpis",
+  "attendance",
   "workorders",
 ];
 const escapeError = (v: any): string =>
@@ -177,6 +184,7 @@ function Pill({ value }: { value: string }) {
     "scheduled",
     "pending",
     "belum dinilai",
+    "belum mulai",
   ].includes(lower)
     ? "gray"
     : ["assigned"].includes(lower)
@@ -189,9 +197,10 @@ function Pill({ value }: { value: string }) {
             "dalam proses",
             "perlu asesmen ulang",
             "in progress",
+            "sedang belajar",
           ].includes(lower)
         ? "amber"
-        : ["error", "temuan kritis terbuka", "nonaktif", "hold"].includes(lower)
+        : ["error", "temuan kritis terbuka", "nonaktif", "hold", "terlambat"].includes(lower)
           ? "red"
           : "";
   return (
@@ -379,7 +388,23 @@ export default function App() {
     [showCmmsToken, setShowCmmsToken] = useState(false),
     [cmmsFeedback, setCmmsFeedback] = useState<Row | null>(null),
     [woEmpFilter, setWoEmpFilter] = useState("all"),
-    [woStatusFilter, setWoStatusFilter] = useState("all");
+    [woStatusFilter, setWoStatusFilter] = useState("all"),
+    [empFilter, setEmpFilter] = useState("all"),
+    [activeCourseId, setActiveCourseId] = useState<number | null>(null),
+    [activeEnrollmentId, setActiveEnrollmentId] = useState<number | null>(null),
+    [perfPeriod, setPerfPeriod] = useState("all"),
+    [perfSummary, setPerfSummary] = useState<Row | null>(null),
+    [attConfig, setAttConfig] = useState<Row | null>(null),
+    [attForm, setAttForm] = useState({
+      source_system: "CMMS Absensi",
+      endpoint_url: "",
+      auth_type: "bearer",
+      api_token: "",
+      enabled: true,
+    }),
+    [showAttToken, setShowAttToken] = useState(false),
+    [attFeedback, setAttFeedback] = useState<Row | null>(null),
+    [attSyncPeriod, setAttSyncPeriod] = useState("");
   const list = (key: string) => data[key] || [];
   const admin = !!user && ["admin", "hr"].includes(user.role),
     manager = !!user && ["admin", "hr", "manager"].includes(user.role),
@@ -414,12 +439,32 @@ export default function App() {
       enabled: cfg.enabled ?? true,
     });
   }
-  async function reload() {
-    const [dashboard, ...sets] = await Promise.all([
+  async function loadAttendanceSettings() {
+    if (!admin) return;
+    const cfg = await api("attendance-settings/");
+    setAttConfig(cfg);
+    setAttForm({
+      source_system: cfg.source_system || "CMMS Absensi",
+      endpoint_url: cfg.endpoint_url || "",
+      auth_type: cfg.auth_type || "bearer",
+      api_token: "",
+      enabled: cfg.enabled ?? true,
+    });
+  }
+  async function loadPerfSummary(p = perfPeriod) {
+    const res = await api(
+      "performance/summary/?period=" + encodeURIComponent(p || "all"),
+    );
+    setPerfSummary(res);
+  }
+  async function reload(p = perfPeriod) {
+    const [dashboard, perf, ...sets] = await Promise.all([
       api("dashboard/"),
+      api("performance/summary/?period=" + encodeURIComponent(p || "all")),
       ...resources.map((k) => api(k + "/")),
     ]);
     setDash(dashboard);
+    setPerfSummary(perf);
     setData(Object.fromEntries(resources.map((r, i) => [r, sets[i]])));
   }
   useEffect(() => {
@@ -450,6 +495,7 @@ export default function App() {
       if (["admin", "hr"].includes(user.role)) {
         loadAiSettings().catch(() => {});
         loadCmmsSettings().catch(() => {});
+        loadAttendanceSettings().catch(() => {});
       }
     }
   }, [user]);
@@ -534,11 +580,32 @@ export default function App() {
       list("employees").find((e) => e.id === r.employee)?.site === site);
   const filtered = (key: string) => list(key).filter(match);
   const courseById = (id: number) => list("courses").find((c) => c.id === id);
+  const aiOn = !!dash.ai_enabled;
   const ownEnrollments = list("enrollments").filter(
     (e) => e.employee === user?.id,
   );
   const startCourse = (c: Row, e?: Row) => {
-    open({ kind: "learn", course: c, enrollment: e });
+    setError("");
+    setActiveCourseId(c.id);
+    setActiveEnrollmentId(e?.id ?? null);
+  };
+  const enrollAndStartCourse = async (c: Row) => {
+    setBusy(true);
+    setError("");
+    try {
+      const created = await api("enrollments/", "POST", {
+        employee: user!.id,
+        course: c.id,
+      });
+      await reload();
+      notify("Berhasil mengikuti pelatihan. Selamat belajar!");
+      setActiveCourseId(c.id);
+      setActiveEnrollmentId(created?.id ?? null);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   };
   const woHasEmployee = (w: Row, empId: number) =>
     w.employee === empId ||
@@ -785,29 +852,14 @@ export default function App() {
         { name: "notes", label: "Rencana asesmen", type: "textarea" },
       ],
     });
-  const assign = () =>
+  const assign = (courseId?: number) =>
     open({
-      kind: "form",
+      kind: "assignCourse",
       title: "Tugaskan pelatihan",
-      endpoint: "enrollments/",
-      fields: [
-        {
-          name: "employee",
-          label: "Karyawan",
-          type: "select",
-          options: employeeOptions,
-          required: true,
-        },
-        {
-          name: "course",
-          label: "Pelatihan",
-          type: "select",
-          options: courseOptions,
-          required: true,
-        },
-        { name: "due_date", label: "Tenggat", type: "date" },
-      ],
+      courseId: courseId ?? null,
     });
+  const openParticipants = (c: Row) =>
+    open({ kind: "participants", title: "Peserta · " + c.title, courseId: c.id });
   const formSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -893,6 +945,85 @@ export default function App() {
       3,
     );
     const next = ownEnrollments.find((e) => !e.completed_at);
+    const pendingReviewCount = list("materials").filter(
+      (m) => m.status === "review" || m.extraction_status === "candidate",
+    ).length;
+    const activePlansCount = list("plans").filter(
+      (p) => p.status !== "completed",
+    ).length;
+    const pendingAssessCount = list("assessments").filter(
+      (a) => a.status !== "approved",
+    ).length;
+    const publishedCoursesCount = list("courses").filter(
+      (c) => c.status === "published",
+    ).length;
+    const flowSteps = manager
+      ? [
+          {
+            num: 1,
+            title: "Karyawan & CMMS",
+            meta: list("employees").length + " akun",
+            desc: "Sinkronkan teknisi, lokasi site, dan Work Order CMMS.",
+            action: () => {
+              setAdminTab("employees");
+              go("admin");
+            },
+          },
+          {
+            num: 2,
+            title: "Materi & Pemetaan",
+            meta: pendingReviewCount + " perlu tinjau",
+            desc: "Unggah dokumen SOM dan sahkan usulan pemetaan kompetensi.",
+            action: () => go("materials"),
+          },
+          {
+            num: 3,
+            title: "Katalog & Penugasan",
+            meta: publishedCoursesCount + " pelatihan",
+            desc: "Terbitkan modul belajar dan tugaskan ke teknisi atau tim.",
+            action: () => go("catalog"),
+          },
+          {
+            num: 4,
+            title: "Asesmen & Kesiapan",
+            meta: pendingAssessCount + " terjadwal",
+            desc: "Verifikasi rubrik praktik & sahkan kompetensi karyawan.",
+            action: () => go("assessments"),
+          },
+        ]
+      : [
+          {
+            num: 1,
+            title: "Pembelajaran Saya",
+            meta: ownEnrollments.filter((e) => !e.completed_at).length + " aktif",
+            desc: "Selesaikan modul materi yang ditugaskan sesuai tenggat.",
+            action: () => go("learning"),
+          },
+          {
+            num: 2,
+            title: "Katalog Pelatihan",
+            meta: publishedCoursesCount + " tersedia",
+            desc: "Jelajahi pelatihan terbit untuk meningkatkan level kompetensi.",
+            action: () => go("catalog"),
+          },
+          {
+            num: 3,
+            title: "Jadwal Asesmen",
+            meta:
+              list("assessments").filter(
+                (a) => a.employee === user?.id && a.status !== "approved",
+              ).length + " agenda",
+            desc: "Pantau jadwal uji praktik dan hasil verifikasi asesor.",
+            action: () => go("assessments"),
+          },
+          {
+            num: 4,
+            title: "Kompetensi & HSE",
+            meta: "Status saya",
+            desc: "Cek pencapaian level kompetensi dan kelayakan safety gate.",
+            action: () => go("competencies"),
+          },
+        ];
     return (
       <>
         <div className="stats">
@@ -916,6 +1047,35 @@ export default function App() {
             );
           })}
         </div>
+        <section className="flow-card" aria-label="Alur kerja utama">
+          <div className="flow-card-head">
+            <h2>
+              {manager
+                ? "Alur Pengelolaan Kesiapan Tim"
+                : "Alur Pembelajaran & Sertifikasi Anda"}
+            </h2>
+            <span className="tiny muted">
+              Klik salah satu tahap untuk langsung menuju halaman terkait
+            </span>
+          </div>
+          <div className="flow-stepper">
+            {flowSteps.map((s) => (
+              <button
+                type="button"
+                key={s.num}
+                className="flow-step"
+                onClick={s.action}
+              >
+                <div className="flow-step-top">
+                  <span className="flow-step-num">{s.num}</span>
+                  <span className="flow-step-meta">{s.meta}</span>
+                </div>
+                <strong>{s.title}</strong>
+                <span className="desc">{s.desc}</span>
+              </button>
+            ))}
+          </div>
+        </section>
         <div className="grid2">
           <section className="card">
             <div className="card-head">
@@ -1032,41 +1192,110 @@ export default function App() {
         </div>
         <div className="grid2">
           <section className="card">
-            <h2>
-              {manager
-                ? "Kompetensi dan Kesiapan"
-                : "Kompetensi Prioritas Saya"}
-            </h2>
-            <Table
-              headers={["Kompetensi", "Target", "Status"]}
-              rows={list("competencies")
-                .filter((c) => (c.standards?.[user?.position] || 0) > 0)
-                .slice(0, 5)
-                .map((c) => {
-                  const r = list("records").find(
-                    (r) => r.employee === user?.id && r.competency === c.id,
-                  );
-                  return [
-                    <span key={c.id}>
-                      <strong>{c.code}</strong> · {c.name}
-                    </span>,
-                    "Level " + c.standards[user!.position],
-                    r ? (
-                      <Pill
-                        value={
-                          r.valid
-                            ? "Level " + r.level + " terverifikasi"
-                            : "Perlu asesmen ulang"
-                        }
-                      />
-                    ) : (
-                      <Pill value="Belum dinilai" />
-                    ),
-                  ];
-                })}
-            />
+            <div className="card-head">
+              <h2>
+                {manager
+                  ? "Prioritas Tindak Lanjut Tim"
+                  : "Kompetensi Prioritas Saya"}
+              </h2>
+              <button
+                className="btn ghost sm"
+                onClick={() => go(manager ? "assessments" : "competencies")}
+              >
+                Lihat semua
+              </button>
+            </div>
+            {manager ? (
+              <Table
+                headers={["Area Tindak Lanjut", "Jumlah", "Aksi"]}
+                rows={[
+                  [
+                    "Materi menunggu peninjauan / kandidat",
+                    <Pill key="m" value={pendingReviewCount + " materi"} />,
+                    <button
+                      key="bm"
+                      type="button"
+                      className="btn secondary sm"
+                      onClick={() => go("materials")}
+                    >
+                      Tinjau
+                    </button>,
+                  ],
+                  [
+                    "Asesmen menunggu persetujuan",
+                    <Pill key="a" value={pendingAssessCount + " asesmen"} />,
+                    <button
+                      key="ba"
+                      type="button"
+                      className="btn secondary sm"
+                      onClick={() => go("assessments")}
+                    >
+                      Proses
+                    </button>,
+                  ],
+                  [
+                    "Rencana pengembangan aktif",
+                    <Pill key="p" value={activePlansCount + " rencana"} />,
+                    <button
+                      key="bp"
+                      type="button"
+                      className="btn secondary sm"
+                      onClick={() => go("plans")}
+                    >
+                      Pantau
+                    </button>,
+                  ],
+                  [
+                    "Work Order CMMS tersinkron",
+                    <Pill key="w" value={list("workorders").length + " WO"} />,
+                    <button
+                      key="bw"
+                      type="button"
+                      className="btn secondary sm"
+                      onClick={() => {
+                        setAdminTab("integration");
+                        go("admin");
+                      }}
+                    >
+                      Kelola CMMS
+                    </button>,
+                  ],
+                ]}
+              />
+            ) : (
+              <Table
+                headers={["Kompetensi", "Target", "Status"]}
+                rows={list("competencies")
+                  .filter((c) => (c.standards?.[user?.position] || 0) > 0)
+                  .slice(0, 5)
+                  .map((c) => {
+                    const r = list("records").find(
+                      (r) => r.employee === user?.id && r.competency === c.id,
+                    );
+                    return [
+                      <span key={c.id}>
+                        <strong>{c.code}</strong> · {c.name}
+                      </span>,
+                      "Level " + c.standards[user!.position],
+                      r ? (
+                        <Pill
+                          value={
+                            r.valid
+                              ? "Level " + r.level + " terverifikasi"
+                              : "Perlu asesmen ulang"
+                          }
+                        />
+                      ) : (
+                        <Pill value="Belum dinilai" />
+                      ),
+                    ];
+                  })}
+              />
+            )}
             <p className="tiny muted" style={{ marginTop: 18 }}>
-              Status belum dinilai berarti bukti kompetensi belum diverifikasi.
+              {manager
+                ? "Daftar di atas merangkum item yang membutuhkan aksi pengelola."
+                : "Status belum dinilai berarti bukti kompetensi belum diverifikasi."}
             </p>
           </section>
           <section className="card">
@@ -1130,8 +1359,80 @@ export default function App() {
       !enroll && subFilter !== "all"
         ? baseRows.filter((c) => c.category === subFilter)
         : baseRows;
+    const activeHeroEnroll = enroll
+      ? ownEnrollments.find((e) => !e.completed_at)
+      : null;
+    const activeHeroCourse = activeHeroEnroll
+      ? courseById(activeHeroEnroll.course)
+      : null;
+    const nextHeroLesson =
+      activeHeroCourse && activeHeroEnroll
+        ? (activeHeroCourse.lessons || []).find(
+            (l: Row) =>
+              !(activeHeroEnroll.completed_lessons || [])
+                .map(String)
+                .includes(String(l.id)),
+          )
+        : null;
+    const catClass = (cat?: string) => {
+      const s = (cat || "").toLowerCase();
+      if (s.includes("hse") || s.includes("k3") || s.includes("safety"))
+        return "cat-hse";
+      if (s.includes("cmms") || s.includes("operasional")) return "cat-cmms";
+      if (s.includes("pimpin") || s.includes("manaj") || s.includes("soft"))
+        return "cat-kepemimpinan";
+      return "";
+    };
+    const openCourseBuilder = (editCourse?: Row) =>
+      open({
+        kind: "courseBuilder",
+        title: editCourse ? "Ubah Pelatihan" : "Buat Pelatihan Baru",
+        course: editCourse || null,
+      });
     return (
       <>
+        {activeHeroEnroll && activeHeroCourse && (
+          <section className="lms-hero-banner" aria-label="Lanjutkan belajar">
+            <div className="lms-hero-left">
+              <div className="lms-hero-kicker">
+                <BookOpen size={14} />
+                Lanjutkan Pembelajaran Anda
+              </div>
+              <h2>{activeHeroCourse.title}</h2>
+              <p>
+                {nextHeroLesson
+                  ? `Modul berikutnya: ${nextHeroLesson.title}`
+                  : "Semua modul sudah dibaca — lanjutkan ke Kuis Pengetahuan untuk menuntaskan kelas."}
+              </p>
+              <div className="lms-hero-progress">
+                <div className="lms-hero-progress-meta">
+                  <span>
+                    {(activeHeroEnroll.completed_lessons || []).length}/
+                    {(activeHeroCourse.lessons || []).length} modul selesai
+                  </span>
+                  <strong>{activeHeroEnroll.progress}%</strong>
+                </div>
+                <Progress value={activeHeroEnroll.progress} />
+              </div>
+            </div>
+            <div className="lms-hero-right">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => startCourse(activeHeroCourse, activeHeroEnroll)}
+              >
+                <Play size={17} />
+                Lanjutkan Belajar
+              </button>
+              {activeHeroEnroll.due_date && (
+                <span className="tiny" style={{ color: "#cbd5e1" }}>
+                  Tenggat: {activeHeroEnroll.due_date}
+                </span>
+              )}
+            </div>
+          </section>
+        )}
+
         {!enroll && categories.length > 1 && (
           <div className="filter-tabs" role="tablist" aria-label="Filter kategori">
             <button
@@ -1162,175 +1463,175 @@ export default function App() {
             hak akses
           </span>
           {manager && enroll && (
-            <button className="btn" onClick={assign}>
+            <button className="btn" onClick={() => assign()}>
               <Plus size={16} />
               Tugaskan Pelatihan
             </button>
           )}
           {admin && !enroll && (
-            <button
-              className="btn"
-              onClick={() =>
-                open({
-                  kind: "form",
-                  title: "Buat pelatihan",
-                  endpoint: "courses/",
-                  fields: [
-                    { name: "title", label: "Judul pelatihan", required: true },
-                    {
-                      name: "category",
-                      label: "Kategori",
-                      value: "Teknis",
-                      required: true,
-                    },
-                    {
-                      name: "duration_minutes",
-                      label: "Durasi (menit)",
-                      type: "number",
-                      value: 30,
-                    },
-                    {
-                      name: "status",
-                      label: "Status",
-                      type: "select",
-                      value: "draft",
-                      options: [
-                        { value: "draft", label: "Draf" },
-                        { value: "published", label: "Terbit" },
-                      ],
-                    },
-                    {
-                      name: "description",
-                      label: "Deskripsi",
-                      type: "textarea",
-                    },
-                    {
-                      name: "materials",
-                      label: "Materi terbit terkait",
-                      type: "multiselect",
-                      options: list("materials")
-                        .filter((m) => m.status === "published")
-                        .map((m) => ({ value: m.id, label: m.title })),
-                    },
-                    {
-                      name: "competencies",
-                      label: "Kompetensi terkait",
-                      type: "multiselect",
-                      options: competencyOptions,
-                    },
-                    {
-                      name: "lesson_title",
-                      label: "Judul materi utama",
-                      required: true,
-                    },
-                    {
-                      name: "lesson_url",
-                      label: "Tautan video/sumber opsional",
-                      type: "url",
-                    },
-                    {
-                      name: "content",
-                      label: "Isi pembelajaran",
-                      type: "textarea",
-                      required: true,
-                    },
-                    {
-                      name: "quiz_question",
-                      label: "Pertanyaan kuis (opsional)",
-                    },
-                    { name: "quiz_option_a", label: "Pilihan jawaban A" },
-                    { name: "quiz_option_b", label: "Pilihan jawaban B" },
-                    {
-                      name: "quiz_answer",
-                      label: "Jawaban benar",
-                      type: "select",
-                      value: "0",
-                      options: [
-                        { value: "0", label: "A" },
-                        { value: "1", label: "B" },
-                      ],
-                    },
-                  ],
-                })
-              }
-            >
-              <Plus size={16} />
-              Buat Pelatihan
-            </button>
+            <div className="actions">
+              {aiOn && (
+                <button
+                  className="btn secondary"
+                  onClick={() => open({ kind: "aiWoIdeas", title: "Ide Kelas dari Work Order (AI)" })}
+                >
+                  <Sparkles size={16} />
+                  Ide Kelas dari WO
+                </button>
+              )}
+              <button className="btn" onClick={() => openCourseBuilder()}>
+                <Plus size={16} />
+                Buat Pelatihan
+              </button>
+            </div>
           )}
         </div>
-        <div className="cards">
+        <div className="lms-cards">
           {rows.map((row) => {
             const c = enroll ? courseById(row.course) : row;
             if (!c) return null;
             const e = enroll
               ? row
-              : ownEnrollments.find((e) => e.course === c.id);
+              : ownEnrollments.find((x) => x.course === c.id);
+            const lessonCount = Array.isArray(c.lessons) ? c.lessons.length : 0;
+            const quizCount = Array.isArray(c.quiz_questions)
+              ? c.quiz_questions.length
+              : 0;
+            const participantCount = list("enrollments").filter(
+              (en) => en.course === c.id,
+            ).length;
             return (
-              <article className="card course-card" key={row.id}>
-                <div className="course-top">
-                  <div className="course-icon">
-                    <BookOpen size={28} />
+              <article className="lms-course-card" key={row.id}>
+                <div className={"lms-course-cover " + catClass(c.category)}>
+                  <div className="lms-course-cover-top">
+                    <span className="lms-cover-cat">
+                      <GraduationCap size={13} />
+                      {c.category || "Pelatihan"}
+                    </span>
+                    <Pill
+                      value={
+                        e?.completed_at
+                          ? "Selesai belajar"
+                          : c.status === "published"
+                            ? "Terbit"
+                            : "Draf"
+                      }
+                    />
                   </div>
-                  <Pill value={c.status} />
+                  <div className="lms-cover-stats">
+                    <span>
+                      <Clock size={13} /> {c.duration_minutes} mnt
+                    </span>
+                    <span>
+                      <Layers size={13} /> {lessonCount} modul
+                    </span>
+                    {quizCount > 0 && (
+                      <span>
+                        <ClipboardCheck size={13} /> {quizCount} soal
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <h3>{c.title}</h3>
-                <div className="meta">
-                  <span>{c.category}</span>
-                  <span>{c.duration_minutes} menit</span>
-                  <span>{c.competency_codes?.join(", ")}</span>
-                </div>
-                <p className="muted">{c.description}</p>
-                {enroll && (
-                  <>
-                    <div className="small muted">
-                      Peserta: {row.employee_name}
+                <div className="lms-course-body">
+                  <h3>{c.title}</h3>
+                  <p className="lms-course-desc">
+                    {c.description || "Pelatihan terstruktur dengan modul bacaan dan kuis."}
+                  </p>
+                  {c.competency_codes?.length > 0 && (
+                    <div className="lms-course-tags">
+                      {c.competency_codes.map((code: string) => (
+                        <span className="lms-course-tag" key={code}>
+                          {code}
+                        </span>
+                      ))}
                     </div>
-                    <Progress value={row.progress} />
-                    <div className="meta">
-                      <span>{row.progress}% materi dibaca</span>
-                      <span>Kuis: {row.quiz_score ?? "Belum diikuti"}</span>
-                    </div>
-                  </>
-                )}
-                <div className="actions">
-                  {e && e.employee === user?.id ? (
-                    <button className="btn" onClick={() => startCourse(c, e)}>
-                      <Play size={16} />
-                      {e.completed_at ? "Buka Kembali" : "Lanjutkan Belajar"}
-                    </button>
-                  ) : !e && c.status === "published" ? (
-                    <button
-                      className="btn"
-                      onClick={() =>
-                        run(
-                          () =>
-                            api("enrollments/", "POST", {
-                              employee: user!.id,
-                              course: c.id,
-                            }),
-                          "Berhasil mengikuti pelatihan.",
-                        )
-                      }
-                      disabled={busy}
-                    >
-                      Ikuti Pelatihan
-                    </button>
-                  ) : (
-                    <button
-                      className="btn secondary"
-                      onClick={() =>
-                        open({
-                          kind: "detail",
-                          title: c.title,
-                          body: c.description,
-                        })
-                      }
-                    >
-                      Lihat Detail
-                    </button>
                   )}
-                  {e?.completed_at && <Pill value="Selesai belajar" />}
+                  {enroll && (
+                    <div style={{ marginBottom: 12 }}>
+                      <div className="small muted">
+                        Peserta: <strong>{row.employee_name}</strong>
+                      </div>
+                      <Progress value={row.progress} />
+                      <div className="meta" style={{ marginBottom: 0 }}>
+                        <span>{row.progress}% selesai</span>
+                        <span>
+                          Kuis:{" "}
+                          {row.quiz_score != null
+                            ? row.quiz_score
+                            : "Belum diikuti"}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  {!enroll && e && (
+                    <div style={{ marginBottom: 12 }}>
+                      <Progress value={e.progress} />
+                      <div className="meta" style={{ marginBottom: 0 }}>
+                        <span>Kemajuan Anda: {e.progress}%</span>
+                        {e.quiz_score != null && (
+                          <span>Skor Kuis: {e.quiz_score}</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  <div className="lms-course-foot">
+                    <div className="actions">
+                      {e && e.employee === user?.id ? (
+                        <button
+                          className="btn sm"
+                          onClick={() => startCourse(c, e)}
+                        >
+                          <Play size={15} />
+                          {e.completed_at
+                            ? "Buka Kembali"
+                            : e.progress > 0
+                              ? "Lanjutkan Belajar"
+                              : "Mulai Belajar"}
+                        </button>
+                      ) : !e && c.status === "published" ? (
+                        <>
+                          <button
+                            className="btn sm"
+                            onClick={() => enrollAndStartCourse(c)}
+                            disabled={busy}
+                          >
+                            <Play size={15} />
+                            Ikuti &amp; Mulai
+                          </button>
+                          <button
+                            className="btn secondary sm"
+                            onClick={() => startCourse(c)}
+                          >
+                            Silabus
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          className="btn secondary sm"
+                          onClick={() => startCourse(c)}
+                        >
+                          Pratinjau Kelas
+                        </button>
+                      )}
+                      {admin && !enroll && (
+                        <button
+                          className="btn ghost sm"
+                          onClick={() => openCourseBuilder(c)}
+                        >
+                          Edit
+                        </button>
+                      )}
+                      {manager && !enroll && c.status === "published" && (
+                        <button
+                          className="btn ghost sm"
+                          onClick={() => openParticipants(c)}
+                        >
+                          <Users size={14} />
+                          Peserta ({participantCount})
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </article>
             );
@@ -1780,6 +2081,16 @@ export default function App() {
             Tambah Rencana
           </button>
         )}
+        {aiOn && (
+          <button
+            className="btn secondary"
+            style={{ marginBottom: 20, marginLeft: manager ? 10 : 0 }}
+            onClick={() => open({ kind: "aiDevelopment", title: "Saran Pengembangan AI" })}
+          >
+            <Sparkles size={17} />
+            Saran AI
+          </button>
+        )}
         <div className="card">
           <Table
             headers={[
@@ -1935,110 +2246,187 @@ export default function App() {
   }
 
   function kpiView() {
+    const openAttendanceForm = (prefill?: Row) =>
+      open({
+        kind: "form",
+        title: prefill?.id ? "Ubah Rekap Absensi" : "Input Rekap Absensi",
+        endpoint: prefill?.id ? "attendance/" + prefill.id + "/" : "attendance/",
+        method: prefill?.id ? "PATCH" : "POST",
+        fields: [
+          {
+            name: "employee",
+            label: "Karyawan",
+            type: "select",
+            options: employeeOptions,
+            value: prefill?.employee ?? "",
+            required: true,
+          },
+          {
+            name: "period",
+            label: "Periode (YYYY-MM)",
+            value: prefill?.period || new Date().toISOString().slice(0, 7),
+            required: true,
+          },
+          {
+            name: "working_days",
+            label: "Total Hari Kerja",
+            type: "number",
+            value: prefill?.working_days ?? 22,
+            required: true,
+          },
+          {
+            name: "present_days",
+            label: "Jumlah Hadir (hari)",
+            type: "number",
+            value: prefill?.present_days ?? 22,
+            required: true,
+          },
+          {
+            name: "late_days",
+            label: "Jumlah Terlambat (hari)",
+            type: "number",
+            value: prefill?.late_days ?? 0,
+          },
+          {
+            name: "leave_days",
+            label: "Izin / Cuti (hari)",
+            type: "number",
+            value: prefill?.leave_days ?? 0,
+          },
+          {
+            name: "sick_days",
+            label: "Sakit (hari)",
+            type: "number",
+            value: prefill?.sick_days ?? 0,
+          },
+          {
+            name: "absent_days",
+            label: "Alpha / Tanpa Keterangan (hari)",
+            type: "number",
+            value: prefill?.absent_days ?? 0,
+          },
+          {
+            name: "notes",
+            label: "Catatan sumber absensi (opsional)",
+            type: "textarea",
+            value: prefill?.notes ?? "",
+          },
+        ],
+      });
+    const openKpiForm = () =>
+      open({
+        kind: "form",
+        title: "Input indikator kinerja manual",
+        endpoint: "kpis/",
+        fields: [
+          {
+            name: "employee",
+            label: "Karyawan",
+            type: "select",
+            options: employeeOptions,
+            required: true,
+          },
+          {
+            name: "period",
+            label: "Periode (YYYY-MM)",
+            value: new Date().toISOString().slice(0, 7),
+            required: true,
+          },
+          {
+            name: "indicator",
+            label: "Nama indikator",
+            required: true,
+          },
+          { name: "numerator", label: "Numerator", type: "number" },
+          { name: "denominator", label: "Denominator", type: "number" },
+          {
+            name: "target",
+            label: "Target rasio (0–1)",
+            type: "number",
+            value: 0.95,
+          },
+          {
+            name: "source",
+            label: "Sistem sumber",
+            value: "Manual terverifikasi",
+          },
+          {
+            name: "evidence",
+            label: "Bukti dan pengecualian",
+            type: "textarea",
+            required: true,
+          },
+        ],
+      });
     return (
       <>
-        <div className="alert">
-          Numerator dan denominator disimpan bersama bukti serta periode. Data
-          kosong ditampilkan sebagai belum tersedia. Impor WO tidak langsung
-          menetapkan skor KPI atau kompetensi.
-        </div>
-        {manager && (
-          <button
-            className="btn"
-            style={{ marginBottom: 20 }}
-            onClick={() =>
-              open({
-                kind: "form",
-                title: "Input indikator kinerja",
-                endpoint: "kpis/",
-                fields: [
-                  {
-                    name: "employee",
-                    label: "Karyawan",
-                    type: "select",
-                    options: employeeOptions,
-                    required: true,
-                  },
-                  {
-                    name: "period",
-                    label: "Periode (YYYY-MM)",
-                    value: new Date().toISOString().slice(0, 7),
-                    required: true,
-                  },
-                  {
-                    name: "indicator",
-                    label: "Nama indikator",
-                    required: true,
-                  },
-                  { name: "numerator", label: "Numerator", type: "number" },
-                  { name: "denominator", label: "Denominator", type: "number" },
-                  {
-                    name: "target",
-                    label: "Target rasio (0–1)",
-                    type: "number",
-                    value: 0.95,
-                  },
-                  {
-                    name: "source",
-                    label: "Sistem sumber",
-                    value: "Manual terverifikasi",
-                  },
-                  {
-                    name: "evidence",
-                    label: "Bukti dan pengecualian",
-                    type: "textarea",
-                    required: true,
-                  },
-                ],
-              })
-            }
-          >
-            <Plus size={17} />
-            Input Kinerja
-          </button>
-        )}
-        <div className="card">
-          <Table
-            headers={[
-              "Karyawan",
-              "Periode / indikator",
-              "Data sumber",
-              "Realisasi",
-              "Status",
-              "Tindakan",
-            ]}
-            rows={filtered("kpis").map((k) => [
-              k.employee_name,
-              <span key={k.id}>
-                {k.period}
-                <br />
-                {k.indicator}
-              </span>,
-              k.source +
-                " · " +
-                (k.numerator ?? "?") +
-                " / " +
-                (k.denominator ?? "?"),
-              k.actual === null ? "Belum tersedia" : k.actual + "%",
-              <Pill value={k.status} />,
-              manager && k.status !== "validated" ? (
-                <button
-                  className="btn secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    run(() =>
-                      api("kpis/" + k.id + "/validate_record/", "POST", {}),
-                    )
-                  }
-                >
-                  Validasi
-                </button>
-              ) : (
-                ""
-              ),
-            ])}
-          />
-        </div>
+      {manager && aiOn && (
+        <button
+          className="btn secondary"
+          style={{ marginBottom: 16 }}
+          onClick={() => open({ kind: "aiTeamSummary", title: "Ringkasan Kinerja Tim (AI)" })}
+        >
+          <Sparkles size={16} />
+          Ringkasan AI
+        </button>
+      )}
+      <PerformanceView
+        summary={perfSummary}
+        attendanceList={list("attendance")}
+        kpis={filtered("kpis")}
+        employees={list("employees")}
+        period={perfPeriod}
+        search={search}
+        site={site}
+        manager={manager}
+        admin={admin}
+        busy={busy}
+        onChangePeriod={async (nextPeriod) => {
+          setPerfPeriod(nextPeriod);
+          try {
+            await loadPerfSummary(nextPeriod);
+          } catch (e: any) {
+            setError(e.message);
+          }
+        }}
+        onOpenAttendanceForm={openAttendanceForm}
+        onOpenAttendanceCsv={() =>
+          open({ kind: "attendanceCsv", title: "Impor CSV Absensi" })
+        }
+        canSyncAttendanceApi={
+          !!(attConfig?.endpoint_url && attConfig?.has_token && attConfig?.enabled)
+        }
+        onSyncAttendanceApi={(p) =>
+          run(async () => {
+            const res = await api("attendance/sync_api/", "POST", {
+              period: p === "all" ? "" : p,
+            });
+            await loadAttendanceSettings();
+            return res;
+          }, "Sinkronisasi data absensi dari API selesai.")
+        }
+        onDeleteAttendance={(attId) =>
+          run(
+            () => api("attendance/" + attId + "/", "DELETE"),
+            "Data absensi berhasil dihapus.",
+          )
+        }
+        onOpenKpiForm={openKpiForm}
+        onValidateKpi={(kpiId) =>
+          run(
+            () => api("kpis/" + kpiId + "/validate_record/", "POST", {}),
+            "Indikator KPI divalidasi.",
+          )
+        }
+        onOpenEmployeeWOs={openEmployeeWOs}
+        onOpenDetail={(item) =>
+          open({
+            kind: "perfDetail",
+            title: "Rincian Kinerja · " + item.name,
+            item,
+          })
+        }
+      />
       </>
     );
   }
@@ -2146,7 +2534,10 @@ export default function App() {
                 setCmmsFeedback(null);
                 if (id === "integration") {
                   try {
-                    await loadCmmsSettings();
+                    await Promise.all([
+                      loadCmmsSettings(),
+                      loadAttendanceSettings(),
+                    ]);
                   } catch (e: any) {
                     setError(e.message);
                   }
@@ -2173,106 +2564,158 @@ export default function App() {
         </div>
         {adminTab === "employees" ? (
           <>
-            {admin && (
-              <div className="actions" style={{ marginBottom: 20 }}>
-                <button className="btn" onClick={() => quickEmployee()}>
-                  <Plus size={17} />
-                  Tambah Karyawan
-                </button>
-                {cmmsConfig?.endpoint_url && cmmsConfig?.has_token && (
-                  <button
-                    className="btn secondary"
-                    disabled={busy}
-                    onClick={() =>
-                      run(
-                        () => api("employees/sync_cmms/", "POST", {}),
-                        "Sinkronisasi karyawan dari CMMS selesai.",
-                      )
-                    }
-                  >
-                    <RefreshCw size={16} />
-                    Sinkronkan Karyawan CMMS
-                  </button>
-                )}
-              </div>
-            )}
-            <div className="card">
-              <Table
-                headers={[
-                  "Nama / NIK",
-                  "Jabatan / bidang",
-                  "Lokasi / atasan",
-                  "Peran",
-                  "WO CMMS",
-                  "Status",
-                  "Tindakan",
-                ]}
-                rows={filtered("employees").map((e) => {
-                  const empWOs = list("workorders").filter((w) =>
-                    woHasEmployee(w, e.id),
-                  );
-                  return [
-                    <span key={e.id}>
-                      <strong>{e.name}</strong>
-                      <br />
-                      <span className="muted">
-                        {e.nik} · {e.username}
-                      </span>
-                    </span>,
-                    e.position + " / " + e.field,
-                    <span key="site">
-                      {e.site}
-                      <br />
-                      <span className="muted">
-                        {e.manager_name || "Atasan belum ditetapkan"}
-                      </span>
-                    </span>,
-                    e.role,
-                    empWOs.length ? (
-                      <button
-                        type="button"
-                        className="btn secondary"
-                        onClick={() => openEmployeeWOs(e)}
-                      >
-                        {empWOs.length} WO
-                      </button>
-                    ) : (
-                      <span className="muted small">0 WO</span>
-                    ),
-                    <Pill value={e.active ? "Aktif" : "Nonaktif"} />,
-                    <div className="actions">
+            {(() => {
+              const allEmps = filtered("employees");
+              const empTabs = [
+                ["all", "Semua", allEmps],
+                ["active", "Aktif", allEmps.filter((e) => e.active)],
+                ["inactive", "Nonaktif", allEmps.filter((e) => !e.active)],
+                [
+                  "with_wo",
+                  "Punya WO CMMS",
+                  allEmps.filter((e) =>
+                    list("workorders").some((w) => woHasEmployee(w, e.id)),
+                  ),
+                ],
+              ] as [string, string, Row[]][];
+              const visibleEmps = (
+                empTabs.find(([k]) => k === empFilter) || empTabs[0]
+              )[2];
+              return (
+                <>
+                  <div className="filters">
+                    <div className="filter-tabs" style={{ marginBottom: 0 }}>
+                      {empTabs.map(([k, label, arr]) => (
+                        <button
+                          type="button"
+                          key={k}
+                          className={
+                            "filter-tab " + (empFilter === k ? "active" : "")
+                          }
+                          onClick={() => setEmpFilter(k)}
+                        >
+                          {label} <span>{arr.length}</span>
+                        </button>
+                      ))}
+                    </div>
                     {admin && (
-                      <button
-                        className="btn secondary"
-                        onClick={() => quickEmployee(e)}
-                      >
-                        Ubah
-                      </button>
+                      <div className="actions">
+                        <button className="btn" onClick={() => quickEmployee()}>
+                          <Plus size={17} />
+                          Tambah Karyawan
+                        </button>
+                        {cmmsConfig?.endpoint_url && cmmsConfig?.has_token && (
+                          <button
+                            className="btn secondary"
+                            disabled={busy}
+                            onClick={() =>
+                              run(
+                                () => api("employees/sync_cmms/", "POST", {}),
+                                "Sinkronisasi karyawan dari CMMS selesai.",
+                              )
+                            }
+                          >
+                            <RefreshCw size={16} />
+                            Sinkronkan Karyawan CMMS
+                          </button>
+                        )}
+                      </div>
                     )}
-                    <button
-                      className="btn ghost"
-                      onClick={async () => {
-                        try {
-                          const history = await api(
-                            "employees/" + e.id + "/history/",
-                          );
-                          open({
-                            kind: "history",
-                            title: "Riwayat Penugasan · " + e.name,
-                            history,
-                          });
-                        } catch (err: any) {
-                          setError(err.message);
-                        }
-                      }}
-                    >
-                      Riwayat
-                    </button>
-                  </div>,
-                  ];
-                })}
-              />
-            </div>
+                  </div>
+                  <div className="card">
+                    <Table
+                      headers={[
+                        "Nama / NIK",
+                        "Jabatan / bidang",
+                        "Lokasi / atasan",
+                        "Peran",
+                        "WO CMMS",
+                        "Status",
+                        "Tindakan",
+                      ]}
+                      rows={visibleEmps.map((e) => {
+                        const empWOs = list("workorders").filter((w) =>
+                          woHasEmployee(w, e.id),
+                        );
+                        return [
+                          <span key={e.id}>
+                            <strong>{e.name}</strong>
+                            <br />
+                            <span className="muted">
+                              {e.nik} · {e.username}
+                            </span>
+                          </span>,
+                          e.position + " / " + e.field,
+                          <span key="site">
+                            {e.site}
+                            <br />
+                            <span className="muted">
+                              {e.manager_name || "Atasan belum ditetapkan"}
+                            </span>
+                          </span>,
+                          e.role,
+                          empWOs.length ? (
+                            <button
+                              type="button"
+                              className="btn secondary sm"
+                              onClick={() => openEmployeeWOs(e)}
+                            >
+                              {empWOs.length} WO
+                            </button>
+                          ) : (
+                            <span className="muted small">0 WO</span>
+                          ),
+                          <Pill value={e.active ? "Aktif" : "Nonaktif"} />,
+                          <div className="actions nowrap">
+                            {admin && (
+                              <button
+                                className="btn secondary sm"
+                                onClick={() => quickEmployee(e)}
+                              >
+                                Ubah
+                              </button>
+                            )}
+                            {admin && e.id !== user?.id && (
+                              <button
+                                className="btn danger-outline sm"
+                                onClick={() =>
+                                  open({
+                                    kind: "confirmDeleteEmployee",
+                                    title: "Hapus Karyawan",
+                                    employee: e,
+                                  })
+                                }
+                              >
+                                Hapus
+                              </button>
+                            )}
+                            <button
+                              className="btn ghost sm"
+                              onClick={async () => {
+                                try {
+                                  const history = await api(
+                                    "employees/" + e.id + "/history/",
+                                  );
+                                  open({
+                                    kind: "history",
+                                    title: "Riwayat Penugasan · " + e.name,
+                                    history,
+                                  });
+                                } catch (err: any) {
+                                  setError(err.message);
+                                }
+                              }}
+                            >
+                              Riwayat
+                            </button>
+                          </div>,
+                        ];
+                      })}
+                    />
+                  </div>
+                </>
+              );
+            })()}
           </>
         ) : adminTab === "integration" ? (
           <>
@@ -2717,6 +3160,315 @@ export default function App() {
             </div>
             <div className="card" style={{ marginTop: 22 }}>
               <div className="card-head">
+                <div>
+                  <h2>Integrasi API Absensi (CMMS / HRIS Lain)</h2>
+                  <p className="muted small" style={{ marginBottom: 0 }}>
+                    Tarik rekap absensi bulanan (hadir, telat, izin, sakit,
+                    alpha) dari sistem CMMS/HRIS lain langsung ke halaman
+                    Kinerja.
+                  </p>
+                </div>
+                <Pill
+                  value={
+                    attConfig?.endpoint_url &&
+                    attConfig?.has_token &&
+                    attConfig?.enabled
+                      ? "Terkonfigurasi"
+                      : "Belum terhubung"
+                  }
+                />
+              </div>
+              {admin ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setAttFeedback(null);
+                    await run(async () => {
+                      const payload: Row = {
+                        source_system: attForm.source_system,
+                        endpoint_url: attForm.endpoint_url,
+                        auth_type: attForm.auth_type,
+                        enabled: attForm.enabled,
+                      };
+                      if (attForm.api_token.trim())
+                        payload.api_token = attForm.api_token.trim();
+                      const res = await api(
+                        "attendance-settings/",
+                        "PATCH",
+                        payload,
+                      );
+                      setAttConfig(res);
+                      setAttForm((f) => ({ ...f, api_token: "" }));
+                    }, "Pengaturan API Absensi berhasil disimpan.");
+                  }}
+                >
+                  <div className="form-grid">
+                    <label className="field">
+                      Nama Sistem Sumber Absensi
+                      <input
+                        value={attForm.source_system}
+                        onChange={(e) =>
+                          setAttForm((f) => ({
+                            ...f,
+                            source_system: e.target.value,
+                          }))
+                        }
+                        placeholder="CMMS Absensi / HRIS"
+                        required
+                      />
+                    </label>
+                    <label className="field">
+                      Metode Autentikasi
+                      <select
+                        value={attForm.auth_type}
+                        onChange={(e) =>
+                          setAttForm((f) => ({
+                            ...f,
+                            auth_type: e.target.value,
+                          }))
+                        }
+                      >
+                        <option value="bearer">Authorization: Bearer</option>
+                        <option value="x-api-key">Header X-API-Key</option>
+                      </select>
+                    </label>
+                    <label className="field full">
+                      Endpoint URL API Absensi
+                      <input
+                        type="url"
+                        value={attForm.endpoint_url}
+                        onChange={(e) =>
+                          setAttForm((f) => ({
+                            ...f,
+                            endpoint_url: e.target.value,
+                          }))
+                        }
+                        placeholder="https://domain-cmms-absensi/api/integrations/tera/attendance"
+                      />
+                      <span className="tiny muted">
+                        Endpoint GET yang menerima query{" "}
+                        <span className="code">period=YYYY-MM&amp;page=1&amp;limit=200</span>
+                        .
+                      </span>
+                    </label>
+                    <label className="field full">
+                      Token API Absensi
+                      <div className="input-wrap">
+                        <input
+                          type={showAttToken ? "text" : "password"}
+                          value={attForm.api_token}
+                          onChange={(e) =>
+                            setAttForm((f) => ({
+                              ...f,
+                              api_token: e.target.value,
+                            }))
+                          }
+                          placeholder={
+                            attConfig?.has_token
+                              ? `Tersimpan (${attConfig.token_masked}) — isi untuk mengganti`
+                              : "Masukkan token API sistem absensi"
+                          }
+                          autoComplete="off"
+                        />
+                        <button
+                          type="button"
+                          className="input-toggle"
+                          aria-label={
+                            showAttToken ? "Sembunyikan token" : "Lihat token"
+                          }
+                          onClick={() => setShowAttToken((v) => !v)}
+                        >
+                          {showAttToken ? (
+                            <EyeOff size={18} />
+                          ) : (
+                            <Eye size={18} />
+                          )}
+                        </button>
+                      </div>
+                    </label>
+                    <label className="field">
+                      Periode Tarik (opsional, YYYY-MM)
+                      <input
+                        value={attSyncPeriod}
+                        onChange={(e) => setAttSyncPeriod(e.target.value)}
+                        placeholder="Kosongkan untuk semua, atau mis. 2026-12"
+                      />
+                    </label>
+                    <label className="field check-field">
+                      <input
+                        type="checkbox"
+                        checked={attForm.enabled}
+                        onChange={(e) =>
+                          setAttForm((f) => ({
+                            ...f,
+                            enabled: e.target.checked,
+                          }))
+                        }
+                      />
+                      <span>
+                        <strong>Aktifkan koneksi API Absensi</strong>
+                        <br />
+                        <span className="tiny muted">
+                          Mengizinkan penarikan data absensi ke halaman Kinerja.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                  {attConfig?.last_sync_at && (
+                    <div className="tiny muted" style={{ marginBottom: 14 }}>
+                      Sinkronisasi terakhir:{" "}
+                      {new Date(attConfig.last_sync_at).toLocaleString("id-ID")}
+                      {attConfig.last_sync_status
+                        ? ` · ${attConfig.last_sync_status}`
+                        : ""}
+                    </div>
+                  )}
+                  {attFeedback && (
+                    <div
+                      className={
+                        "alert " + (attFeedback.kind === "error" ? "error" : "")
+                      }
+                      style={{ marginBottom: 16 }}
+                    >
+                      {attFeedback.kind === "error" ? (
+                        attFeedback.message
+                      ) : attFeedback.kind === "test" ? (
+                        <span>
+                          <strong>Koneksi API Absensi berhasil:</strong> sumber{" "}
+                          <strong>{attFeedback.source_system}</strong>, terdeteksi{" "}
+                          <strong>{attFeedback.total}</strong> rekap absensi.
+                        </span>
+                      ) : (
+                        <div>
+                          <strong>Hasil Sinkronisasi Absensi:</strong> ditarik{" "}
+                          {attFeedback.fetched} ({attFeedback.created} baru,{" "}
+                          {attFeedback.updated} diperbarui, {attFeedback.skipped}{" "}
+                          dilewati).
+                          {attFeedback.errors?.length > 0 && (
+                            <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+                              {attFeedback.errors.map(
+                                (msg: string, i: number) => (
+                                  <li key={i}>{msg}</li>
+                                ),
+                              )}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <div className="actions">
+                    <button className="btn" disabled={busy}>
+                      Simpan Pengaturan Absensi
+                    </button>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      disabled={
+                        busy ||
+                        (!attForm.endpoint_url && !attConfig?.endpoint_url) ||
+                        (!attForm.api_token && !attConfig?.has_token)
+                      }
+                      onClick={async () => {
+                        setAttFeedback(null);
+                        setBusy(true);
+                        setError("");
+                        try {
+                          const res = await api(
+                            "attendance-settings/test/",
+                            "POST",
+                            {
+                              endpoint_url: attForm.endpoint_url,
+                              auth_type: attForm.auth_type,
+                              period: attSyncPeriod.trim(),
+                              ...(attForm.api_token.trim()
+                                ? { api_token: attForm.api_token.trim() }
+                                : {}),
+                            },
+                          );
+                          setAttFeedback({ kind: "test", ...res });
+                          notify("Koneksi ke API Absensi berhasil.");
+                        } catch (err: any) {
+                          setAttFeedback({
+                            kind: "error",
+                            message: err.message,
+                          });
+                          setError(err.message);
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      Uji Koneksi
+                    </button>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      disabled={
+                        busy ||
+                        !attConfig?.endpoint_url ||
+                        !attConfig?.has_token ||
+                        !attConfig?.enabled
+                      }
+                      onClick={async () => {
+                        setAttFeedback(null);
+                        setBusy(true);
+                        setError("");
+                        try {
+                          const res = await api("attendance/sync_api/", "POST", {
+                            period: attSyncPeriod.trim(),
+                          });
+                          setAttFeedback({ kind: "sync", ...res });
+                          await Promise.all([
+                            reload(),
+                            loadAttendanceSettings(),
+                          ]);
+                          notify("Sinkronisasi absensi selesai.");
+                        } catch (err: any) {
+                          setAttFeedback({
+                            kind: "error",
+                            message: err.message,
+                          });
+                          setError(err.message);
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      <RefreshCw size={15} />
+                      Tarik Absensi Sekarang
+                    </button>
+                    {attConfig?.has_token && (
+                      <button
+                        type="button"
+                        className="btn ghost"
+                        disabled={busy}
+                        onClick={async () => {
+                          setAttFeedback(null);
+                          await run(async () => {
+                            const res = await api(
+                              "attendance-settings/",
+                              "PATCH",
+                              { clear_token: true },
+                            );
+                            setAttConfig(res);
+                            setAttForm((f) => ({ ...f, api_token: "" }));
+                          }, "Token API Absensi dihapus.");
+                        }}
+                      >
+                        Hapus Token
+                      </button>
+                    )}
+                  </div>
+                </form>
+              ) : (
+                <div className="alert">
+                  Pengaturan API Absensi dikelola oleh administrator atau HR.
+                </div>
+              )}
+            </div>
+            <div className="card" style={{ marginTop: 22 }}>
+              <div className="card-head">
                 <h2>Impor CSV Manual</h2>
                 <span className="pill gray">Alternatif offline</span>
               </div>
@@ -3077,175 +3829,245 @@ export default function App() {
     );
   }
 
-  function learnModal() {
-    const c = modal!.course as Row;
-    const current =
-      list("enrollments").find((e) => e.id === modal!.enrollment?.id) ||
-      modal!.enrollment;
-    const lesson = c.lessons?.[lessonIndex];
-    const lessonDone =
-      lesson && current?.completed_lessons?.includes(String(lesson.id));
-    return (
-      <>
-        <div className="split-title" style={{ justifyContent: "space-between" }}>
-          <span className="muted small">{c.title}</span>
-          {current && (
-            <span className="pill">
-              {current.progress}% selesai · Modul {lessonIndex + 1}/
-              {c.lessons.length}
-            </span>
-          )}
-        </div>
-        {current && <Progress value={current.progress} />}
-        <div className="lesson-tabs">
-          {c.lessons.map((l: Row, i: number) => (
-            <button
-              type="button"
-              className={lessonIndex === i ? "selected" : ""}
-              key={l.id}
-              onClick={() => setLessonIndex(i)}
-            >
-              {current?.completed_lessons?.includes(String(l.id)) ? "✓ " : ""}
-              {l.title}
-            </button>
-          ))}
-        </div>
-        {lesson && (
-          <>
-            <h3>{lesson.title}</h3>
-            <div className="reading">{lesson.body}</div>
-            <div className="actions">
-              {lesson.url && (
-                <a
-                  className="btn secondary"
-                  href={lesson.url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <ExternalLink size={16} />
-                  Buka Sumber Pembelajaran
-                </a>
-              )}
-              <button
-                type="button"
-                className={lessonDone ? "btn secondary" : "btn"}
-                disabled={busy || !current || !!lessonDone}
-                onClick={() =>
-                  run(
-                    () =>
-                      api("enrollments/" + current.id + "/lesson/", "POST", {
-                        lesson_id: String(lesson.id),
-                      }),
-                    "Materi ditandai sudah dibaca.",
-                  )
-                }
-              >
-                <Check size={17} />
-                {lessonDone ? "Sudah Dibaca" : "Tandai Sudah Dibaca"}
-              </button>
-            </div>
-          </>
-        )}
-        {c.materials?.length > 0 && (
-          <div style={{ marginTop: 22 }}>
-            <h3>Berkas Pelatihan</h3>
-            <div className="actions">
-              {c.materials.map((id: number) => {
-                const m = list("materials").find((x) => x.id === id);
-                return m?.file_name ? (
-                  <a
-                    className="btn secondary"
-                    key={id}
-                    href={"/api/materials/" + id + "/download/"}
-                  >
-                    <Download size={16} />
-                    {m.title}
-                  </a>
-                ) : m?.source_url ? (
-                  <a
-                    className="btn secondary"
-                    key={id}
-                    href={m.source_url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Link2 size={16} />
-                    {m.title}
-                  </a>
-                ) : null;
-              })}
-            </div>
-          </div>
-        )}
-        {c.quiz_questions.length > 0 && (
-          <div style={{ marginTop: 28 }}>
-            <h2>Kuis Pengetahuan</h2>
-            {c.quiz_questions.map((q: Row) => (
-              <div className="quiz-item" key={q.id}>
-                <strong className="small">{q.question}</strong>
-                {q.options.map((o: string, i: number) => (
-                  <label
-                    className={
-                      "quiz-option " + (answers[q.id] === i ? "selected" : "")
-                    }
-                    key={i}
-                  >
-                    <input
-                      type="radio"
-                      name={q.id}
-                      checked={answers[q.id] === i}
-                      onChange={() => setAnswers((a) => ({ ...a, [q.id]: i }))}
-                    />
-                    {o}
-                  </label>
-                ))}
-              </div>
-            ))}
-            <button
-              className="btn"
-              disabled={
-                busy ||
-                !current ||
-                Object.keys(answers).length !== c.quiz_questions.length
-              }
-              onClick={async () => {
-                setBusy(true);
-                setError("");
-                try {
-                  const r = await api(
-                    "enrollments/" + current.id + "/quiz/",
-                    "POST",
-                    { answers },
-                  );
-                  setQuizResult(r);
-                  await reload();
-                } catch (e: any) {
-                  setError(e.message);
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              Kirim Jawaban
-            </button>
-            {quizResult && (
-              <div className="alert" style={{ marginTop: 18 }}>
-                Nilai: <strong>{quizResult.score}</strong> ·{" "}
-                {quizResult.passed
-                  ? "Lulus kuis"
-                  : "Silakan pelajari kembali materi."}
-                <br />
-                {quizResult.note}
-              </div>
-            )}
-          </div>
-        )}
-      </>
-    );
-  }
-
   function modalContent() {
     if (!modal) return null;
+    if (modal.kind === "courseBuilder")
+      return (
+        <CourseBuilderModal
+          initial={modal.course}
+          materials={list("materials")
+            .filter((m) => m.status === "published")
+            .map((m) => ({ value: m.id, label: m.title }))}
+          competencies={competencyOptions}
+          busy={busy}
+          participantCount={
+            modal.course
+              ? list("enrollments").filter((en) => en.course === modal.course.id).length
+              : 0
+          }
+          aiEnabled={!!(aiConfig?.enabled && aiConfig?.has_api_key)}
+          sourceMaterials={list("materials")
+            .filter((m) => m.extraction_status === "ready" || m.status === "published")
+            .map((m) => ({ value: m.id, label: m.title }))}
+          onGenerate={(fd) => api("courses/generate/", "POST", fd)}
+          onReview={(payload) => api("ai/course-review/", "POST", payload)}
+          onLessonTool={(action, title, body) =>
+            api("ai/lesson-tool/", "POST", { action, title, body })
+          }
+          onDelete={async (id) => {
+            setBusy(true);
+            setError("");
+            try {
+              await api("courses/" + id + "/", "DELETE");
+              setModal(null);
+              await reload();
+              notify("Pelatihan dihapus.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+          onCancel={() => setModal(null)}
+          onSave={async (payload, editId) => {
+            setBusy(true);
+            setError("");
+            try {
+              if (editId) {
+                await api("courses/" + editId + "/", "PATCH", payload);
+              } else {
+                await api("courses/", "POST", payload);
+              }
+              setModal(null);
+              await reload();
+              notify(
+                editId
+                  ? "Pelatihan berhasil diperbarui."
+                  : "Pelatihan baru berhasil dibuat.",
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      );
+    if (modal.kind === "attendanceCsv")
+      return (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            await run(
+              () => api("attendance/import_csv/", "POST", fd),
+              "Impor CSV absensi selesai.",
+            );
+            setModal(null);
+          }}
+        >
+          <p className="muted small">
+            Unggah berkas CSV dengan kolom wajib{" "}
+            <span className="code">nik, period, working_days, present_days</span>{" "}
+            dan kolom opsional{" "}
+            <span className="code">late_days, leave_days, sick_days, absent_days, notes</span>.
+          </p>
+          <div style={{ marginBottom: 14 }}>
+            <a className="btn secondary sm" href="/template_absensi.csv" download>
+              <Download size={15} />
+              Unduh Template CSV Absensi
+            </a>
+          </div>
+          <label className="field">
+            Berkas CSV Absensi
+            <input name="file" type="file" accept=".csv" required />
+          </label>
+          <div className="modal-footer">
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => setModal(null)}
+            >
+              Batal
+            </button>
+            <button className="btn" disabled={busy}>
+              {busy ? "Mengimpor..." : "Impor Absensi"}
+            </button>
+          </div>
+        </form>
+      );
+    if (modal.kind === "perfDetail") {
+      const it = modal.item;
+      const att = it.attendance;
+      const wo = it.wo;
+      const lms = it.learning;
+      const empObj = list("employees").find((e) => e.id === it.employee_id);
+      return (
+        <>
+          <div className="split-title" style={{ justifyContent: "space-between" }}>
+            <div>
+              <strong>{it.name}</strong>
+              <div className="small muted">
+                {it.nik} · {it.position} · {it.site}
+              </div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div className="tiny muted">Indeks Gabungan</div>
+              <strong style={{ fontSize: 24 }}>
+                {it.combined_score !== null ? it.combined_score : "—"}
+              </strong>{" "}
+              <Pill value={it.grade} />
+            </div>
+          </div>
+          <div className="perf-detail-grid">
+            <div className="perf-pillar-card">
+              <h3>1. Absensi (Bobot 40%)</h3>
+              <div className="perf-pillar-val">
+                {att ? `${att.attendance_rate}%` : "—"}
+              </div>
+              {att ? (
+                <div className="perf-pillar-rows">
+                  <div>
+                    <span className="muted">Periode</span>
+                    <strong>{att.period}</strong>
+                  </div>
+                  <div>
+                    <span className="muted">Hadir / Hari Kerja</span>
+                    <strong>
+                      {att.present_days} / {att.working_days} hari
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="muted">Terlambat</span>
+                    <strong>{att.late_days} hari</strong>
+                  </div>
+                  <div>
+                    <span className="muted">Izin / Sakit</span>
+                    <strong>
+                      {att.leave_days} / {att.sick_days} hari
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="muted">Alpha</span>
+                    <strong>{att.absent_days} hari</strong>
+                  </div>
+                  <div>
+                    <span className="muted">Skor Pilar</span>
+                    <strong>{att.score}</strong>
+                  </div>
+                </div>
+              ) : (
+                <p className="small muted" style={{ margin: 0 }}>
+                  Belum ada data absensi.
+                </p>
+              )}
+            </div>
+            <div className="perf-pillar-card">
+              <h3>2. Work Order CMMS (Bobot 35%)</h3>
+              <div className="perf-pillar-val">
+                {wo.total > 0 ? `${wo.completed}/${wo.total}` : "0"}
+              </div>
+              <div className="perf-pillar-rows">
+                <div>
+                  <span className="muted">Total Dikerjakan</span>
+                  <strong>{wo.total} WO</strong>
+                </div>
+                <div>
+                  <span className="muted">Selesai</span>
+                  <strong>{wo.completed} WO</strong>
+                </div>
+                <div>
+                  <span className="muted">Dalam Proses</span>
+                  <strong>{wo.in_progress} WO</strong>
+                </div>
+                <div>
+                  <span className="muted">Tingkat Penyelesaian</span>
+                  <strong>
+                    {wo.completion_rate !== null ? `${wo.completion_rate}%` : "—"}
+                  </strong>
+                </div>
+              </div>
+              {wo.total > 0 && empObj && (
+                <button
+                  type="button"
+                  className="btn secondary sm"
+                  style={{ marginTop: 10 }}
+                  onClick={() => openEmployeeWOs(empObj)}
+                >
+                  Lihat Daftar WO
+                </button>
+              )}
+            </div>
+            <div className="perf-pillar-card">
+              <h3>3. Pembelajaran LMS (Bobot 25%)</h3>
+              <div className="perf-pillar-val">{lms.enrolled} Kelas</div>
+              <div className="perf-pillar-rows">
+                <div>
+                  <span className="muted">Pelatihan Diambil</span>
+                  <strong>{lms.enrolled} kelas</strong>
+                </div>
+                <div>
+                  <span className="muted">Selesai Dituntaskan</span>
+                  <strong>{lms.completed} kelas</strong>
+                </div>
+                <div>
+                  <span className="muted">Rata-rata Progres</span>
+                  <strong>
+                    {lms.avg_progress !== null ? `${lms.avg_progress}%` : "—"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="muted">Rata-rata Skor Kuis</span>
+                  <strong>
+                    {lms.avg_quiz_score !== null ? lms.avg_quiz_score : "—"}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="alert" style={{ marginBottom: 0 }}>
+            Skor gabungan dihitung secara proporsional dari pilar yang sudah memiliki
+            data ({it.pillars_available} dari 3 pilar tersedia).
+          </div>
+        </>
+      );
+    }
     if (modal.kind === "form")
       return (
         <form onSubmit={formSubmit}>
@@ -3268,6 +4090,48 @@ export default function App() {
           </div>
         </form>
       );
+    if (modal.kind === "confirmDeleteEmployee") {
+      const emp = modal.employee;
+      return (
+        <>
+          <p>
+            Yakin ingin menghapus akun karyawan{" "}
+            <strong>{emp.name}</strong> ({emp.nik})? Tindakan ini akan
+            menghapus akun user beserta riwayat dan WO terkait secara permanen.
+          </p>
+          <div className="modal-footer">
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => setModal(null)}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              className="btn danger"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError("");
+                try {
+                  await api("employees/" + emp.id + "/", "DELETE");
+                  setModal(null);
+                  await reload();
+                  notify("Karyawan berhasil dihapus.");
+                } catch (err: any) {
+                  setError(err.message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {busy ? "Menghapus..." : "Hapus Permanen"}
+            </button>
+          </div>
+        </>
+      );
+    }
     if (modal.kind === "detail")
       return (
         <>
@@ -3362,7 +4226,151 @@ export default function App() {
         </>
       );
     }
-    if (modal.kind === "learn") return learnModal();
+    if (modal.kind === "aiDevelopment")
+      return (
+        <DevelopmentAdvisor
+          api={api}
+          employees={employeeOptions}
+          courses={list("courses")}
+          initialEmployee={modal.employee ?? (manager ? null : user?.id)}
+          canManage={manager}
+          onAssign={async (courseId, employeeId) => {
+            setError("");
+            try {
+              await api("courses/" + courseId + "/assign/", "POST", { employees: [employeeId] });
+              await reload();
+              notify("Pelatihan ditugaskan.");
+            } catch (e: any) {
+              setError(e.message);
+              throw e;
+            }
+          }}
+          onCreatePlan={async (plan, employeeId) => {
+            setError("");
+            try {
+              await api("plans/", "POST", {
+                employee: employeeId,
+                competency: plan.competency,
+                course: plan.course,
+                mentor: plan.mentor,
+                goal: plan.goal,
+                due_date: plan.due_date,
+              });
+              await reload();
+              notify("Rencana pengembangan disimpan sebagai usulan.");
+            } catch (e: any) {
+              setError(e.message);
+              throw e;
+            }
+          }}
+        />
+      );
+    if (modal.kind === "aiTeamSummary") return <TeamSummary api={api} period={perfPeriod} />;
+    if (modal.kind === "aiWoIdeas")
+      return (
+        <WoIdeas
+          api={api}
+          sites={Array.from(new Set(list("employees").map((e) => e.site).filter(Boolean))).sort()}
+          onCreate={(idea) =>
+            open({
+              kind: "courseBuilder",
+              title: "Buat Pelatihan Baru",
+              course: {
+                title: idea.title,
+                description: idea.reason,
+                competencies: idea.competencies,
+                ai_seed:
+                  "Topik: " + idea.title + "\nGaris besar:\n" +
+                  (idea.outline || []).map((o: string) => "- " + o).join("\n") +
+                  "\nContoh pekerjaan dari WO: " + (idea.wo_examples || []).join("; "),
+              },
+            })
+          }
+        />
+      );
+    if (modal.kind === "assignCourse")
+      return (
+        <AssignCourseModal
+          courses={list("courses").filter((c) => c.status === "published")}
+          employees={list("employees")}
+          enrollments={list("enrollments")}
+          initialCourseId={modal.courseId}
+          busy={busy}
+          onCancel={() => setModal(null)}
+          onAssign={async (courseId, employees, dueDate) => {
+            setBusy(true);
+            setError("");
+            try {
+              const r = await api("courses/" + courseId + "/assign/", "POST", {
+                employees,
+                due_date: dueDate || null,
+              });
+              setModal(null);
+              await reload();
+              notify(
+                `${r.created} karyawan ditugaskan` +
+                  (r.skipped ? `, ${r.skipped} sudah terdaftar sebelumnya.` : "."),
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      );
+    if (modal.kind === "participants") {
+      const c = courseById(modal.courseId);
+      const rows = list("enrollments")
+        .filter((en) => en.course === modal.courseId)
+        .sort((a, b) => a.employee_name.localeCompare(b.employee_name));
+      const done = rows.filter((r) => r.completed_at).length;
+      const today = new Date().toISOString().slice(0, 10);
+      return (
+        <>
+          <div className="filters">
+            <span className="muted small">
+              {rows.length} peserta · {done} selesai · nilai lulus kuis {c?.pass_score ?? 70}
+            </span>
+            <button className="btn sm" onClick={() => assign(modal.courseId)}>
+              <Plus size={15} />
+              Tambah Peserta
+            </button>
+          </div>
+          {admin && aiOn && (c?.quiz_questions || []).length > 0 && (
+            <div className="card" style={{ marginBottom: 16 }}>
+              <QuizReview api={api} courseId={modal.courseId} />
+            </div>
+          )}
+          {rows.length ? (
+            <Table
+              headers={["Peserta", "Kemajuan", "Nilai kuis", "Tenggat", "Status"]}
+              rows={rows.map((r) => [
+                r.employee_name,
+                <span key="p" style={{ display: "block", minWidth: 120 }}>
+                  <Progress value={r.progress} />
+                  <span className="tiny muted">{r.progress}%</span>
+                </span>,
+                r.quiz_score != null ? r.quiz_score : "-",
+                r.due_date || "-",
+                <Pill
+                  key="s"
+                  value={
+                    r.completed_at
+                      ? "Selesai belajar"
+                      : r.due_date && r.due_date < today
+                        ? "Terlambat"
+                        : r.progress > 0
+                          ? "Sedang belajar"
+                          : "Belum mulai"
+                  }
+                />,
+              ])}
+            />
+          ) : (
+            <Empty />
+          )}
+        </>
+      );
+    }
     if (modal.kind === "csv")
       return (
         <form
@@ -3513,6 +4521,63 @@ export default function App() {
             disahkan perusahaan sebelum produksi.
           </div>
           <div className="reading">{modal.assessment.evidence}</div>
+          {aiOn && (
+            <div className="ai-review">
+              <div className="ai-builder-head">
+                <span className="small">
+                  <Sparkles size={14} style={{ verticalAlign: "-2px", marginRight: 5 }} />
+                  AI membaca uraian dan berkas bukti, lalu mengusulkan nilai. Keputusan tetap pada asesor.
+                </span>
+                <button
+                  type="button"
+                  className="btn secondary sm"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError("");
+                    try {
+                      const r = await api(
+                        "assessments/" + modal.assessment.id + "/ai_suggest/",
+                        "POST",
+                        {},
+                      );
+                      setRubricDraft(r.rubric);
+                      setModal({ ...modal, ai: r });
+                    } catch (e: any) {
+                      setError(e.message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  <Sparkles size={14} />
+                  {busy ? "Menganalisis..." : "Saran AI"}
+                </button>
+              </div>
+              {modal.ai && (
+                <div className="small" style={{ marginTop: 8 }}>
+                  {[
+                    ["knowledge", "Pengetahuan"],
+                    ["practice", "Praktik"],
+                    ["safety", "Keselamatan"],
+                  ].map(([k, label]) => (
+                    <div key={k}>
+                      <strong>
+                        {label}: level {modal.ai.rubric[k]}
+                      </strong>{" "}
+                      <span className="muted">{modal.ai.rationale[k]}</span>
+                    </div>
+                  ))}
+                  {modal.ai.missing_evidence?.length > 0 && (
+                    <div style={{ marginTop: 6 }}>
+                      <strong>Bukti yang sebaiknya diminta:</strong>{" "}
+                      {modal.ai.missing_evidence.join("; ")}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           <div className="form-grid">
             {[
               ["knowledge", "Pengetahuan"],
@@ -3542,11 +4607,13 @@ export default function App() {
               </label>
             ))}
             <FieldInput
+              key={modal.ai ? "notes-ai" : "notes"}
               f={{
                 name: "notes",
                 label: "Pertimbangan dan catatan asesor",
                 type: "textarea",
                 required: true,
+                value: modal.ai?.notes_draft,
               }}
             />
           </div>
@@ -3637,7 +4704,7 @@ export default function App() {
               <input
                 name="username"
                 autoComplete="username"
-                placeholder="Contoh: admin, manager, karyawan"
+                placeholder="Username"
                 required
                 autoFocus
               />
@@ -3692,6 +4759,19 @@ export default function App() {
           ["competencies", "assessments", "hse", "kpis"].includes(page)
         ? names[page] + " Saya"
         : names[page];
+  const navGroups: [string, string[]][] = [
+    ["Utama", ["dashboard", "learning", "catalog"]],
+    ["Kompetensi & Materi", ["competencies", "plans", "materials", "assessments"]],
+    ["Operasional & Pengelolaan", ["hse", "kpis", "reports", "admin"]],
+  ];
+  const navBadges: Record<string, number> = {
+    learning: ownEnrollments.filter((e) => !e.completed_at).length,
+    materials: list("materials").filter(
+      (m) => m.status === "review" || m.extraction_status === "candidate",
+    ).length,
+    assessments: dash.counts?.pending_assessments || 0,
+    plans: list("plans").filter((p) => p.status !== "completed").length,
+  };
   return (
     <div className="shell">
       {mobile && (
@@ -3704,21 +4784,36 @@ export default function App() {
       <aside className={"sidebar " + (mobile ? "open" : "")}>
         <Brand />
         <nav aria-label="Menu utama">
-          {navKeys.map((k) => {
-            const I = icons[k];
+          {navGroups.map(([groupLabel, keys]) => {
+            const visible = keys.filter((k) => navKeys.includes(k));
+            if (!visible.length) return null;
             return (
-              <button
-                key={k}
-                className={"nav-item " + (page === k ? "active" : "")}
-                aria-current={page === k ? "page" : undefined}
-                onClick={() => go(k)}
-              >
-                <I size={20} />
-                {!manager &&
-                ["competencies", "assessments", "hse", "kpis"].includes(k)
-                  ? names[k] + " Saya"
-                  : names[k]}
-              </button>
+              <div className="nav-group" key={groupLabel}>
+                <div className="nav-group-label">{groupLabel}</div>
+                {visible.map((k) => {
+                  const I = icons[k];
+                  const badge = navBadges[k] || 0;
+                  return (
+                    <button
+                      key={k}
+                      className={"nav-item " + (page === k ? "active" : "")}
+                      aria-current={page === k ? "page" : undefined}
+                      onClick={() => go(k)}
+                    >
+                      <I size={20} />
+                      <span>
+                        {!manager &&
+                        ["competencies", "assessments", "hse", "kpis"].includes(
+                          k,
+                        )
+                          ? names[k] + " Saya"
+                          : names[k]}
+                      </span>
+                      {badge > 0 && <span className="nav-badge">{badge}</span>}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </nav>
@@ -3880,7 +4975,16 @@ export default function App() {
               </div>
             </div>
             <div className="actions">
-              <span className="pill gray">Pilot v0.1 · data demonstrasi</span>
+              {site && (
+                <button
+                  type="button"
+                  className="pill blue"
+                  title="Klik untuk reset filter lokasi"
+                  onClick={() => setSite("")}
+                >
+                  Lokasi: {site} ×
+                </button>
+              )}
               <button
                 className="btn secondary"
                 disabled={busy}
@@ -3898,6 +5002,21 @@ export default function App() {
               )}
             </div>
           </div>
+          {search.trim() && (
+            <div className="search-banner">
+              <span>
+                Menampilkan data yang cocok dengan kata kunci{" "}
+                <strong>&ldquo;{search.trim()}&rdquo;</strong>
+              </span>
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => setSearch("")}
+              >
+                Bersihkan pencarian
+              </button>
+            </div>
+          )}
           {error && !modal && (
             <div className="alert error alert-dismissible" role="alert">
               <span>{error}</span>
@@ -3976,6 +5095,89 @@ export default function App() {
           </section>
         </div>
       )}
+      {activeCourseId !== null && (() => {
+        const activeCourse = courseById(activeCourseId);
+        if (!activeCourse) return null;
+        const activeEnrollment =
+          (activeEnrollmentId
+            ? list("enrollments").find((e) => e.id === activeEnrollmentId)
+            : null) ||
+          ownEnrollments.find((e) => e.course === activeCourse.id) ||
+          null;
+        return (
+          <CoursePlayer
+            course={activeCourse}
+            enrollment={activeEnrollment}
+            user={user}
+            materials={list("materials")}
+            competencies={list("competencies")}
+            busy={busy}
+            onClose={() => {
+              setActiveCourseId(null);
+              setActiveEnrollmentId(null);
+            }}
+            onEnroll={async (courseId) => {
+              setBusy(true);
+              try {
+                const created = await api("enrollments/", "POST", {
+                  employee: user!.id,
+                  course: courseId,
+                });
+                await reload();
+                setActiveEnrollmentId(created?.id ?? null);
+                notify("Berhasil mendaftar ke pelatihan.");
+                return created;
+              } finally {
+                setBusy(false);
+              }
+            }}
+            onCompleteLesson={async (enrollmentId, lessonId) => {
+              setBusy(true);
+              try {
+                const updated = await api(
+                  "enrollments/" + enrollmentId + "/lesson/",
+                  "POST",
+                  { lesson_id: lessonId },
+                );
+                await reload();
+                notify("Modul ditandai selesai.");
+                return updated;
+              } finally {
+                setBusy(false);
+              }
+            }}
+            onSubmitQuiz={async (enrollmentId, ans) => {
+              setBusy(true);
+              try {
+                const res = await api(
+                  "enrollments/" + enrollmentId + "/quiz/",
+                  "POST",
+                  { answers: ans },
+                );
+                await reload();
+                notify(
+                  res.passed
+                    ? `Selamat! Anda lulus kuis dengan skor ${res.score}.`
+                    : `Skor kuis Anda ${res.score}. Silakan ulangi kembali.`,
+                );
+                return res;
+              } finally {
+                setBusy(false);
+              }
+            }}
+            onGoAssessments={() => go("assessments")}
+            aiEnabled={aiOn}
+            onAsk={async (lessonId, question, history) => {
+              const r = await api("courses/" + activeCourse.id + "/ask/", "POST", {
+                lesson_id: lessonId,
+                question,
+                history,
+              });
+              return r.answer;
+            }}
+          />
+        );
+      })()}
       {toast && (
         <div className="toast" role="status" aria-live="polite">
           <CheckCircle2 size={18} color="var(--color-success)" />

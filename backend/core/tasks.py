@@ -22,11 +22,21 @@ def call_sumopod(base_url,api_key,model,messages,timeout=30,max_tokens=700):
         raise RuntimeError(f'Gagal terhubung ke Sumopod: {e.reason}')
     choices=data.get('choices') or []
     if not choices: raise RuntimeError('Respons Sumopod tidak berisi choices.')
-    return (choices[0].get('message') or {}).get('content','').strip()
+    content=(choices[0].get('message') or {}).get('content','') or ''
+    # Reasoning models spend part of max_tokens on hidden reasoning; a cut-off answer is not usable JSON.
+    if choices[0].get('finish_reason')=='length': raise TruncatedAI(content)
+    return content.strip()
+
+class TruncatedAI(RuntimeError):
+    def __init__(self,partial=''):
+        super().__init__('Jawaban AI terpotong karena melebihi batas panjang.');self.partial=partial
 
 def extract_material(material):
     if not material.file: return material.notes,'Teks dari isian materi. URL eksternal tidak diambil secara otomatis.'
-    path=material.file.path; ext=Path(path).suffix.lower()
+    return extract_path(material.file.path)
+
+def extract_path(path):
+    ext=Path(path).suffix.lower()
     if ext=='.pdf':
         from pypdf import PdfReader
         reader=PdfReader(path)
@@ -58,6 +68,76 @@ def local_mapping(material,text):
     for score,c,evidence in sorted(ranked,key=lambda t:-t[0])[:6]:
         MaterialMapping.objects.update_or_create(material=material,competency=c,defaults={'score':score,'evidence':evidence,'approved':False})
 
+def _json_object(raw):
+    match=re.search(r'\{[\s\S]*\}',raw or '')
+    if not match: raise ValueError('Output AI bukan JSON valid. Coba lagi atau kurangi jumlah modul/soal.')
+    try: return json.loads(match.group(0))
+    except json.JSONDecodeError: raise ValueError('Output AI terpotong atau bukan JSON valid. Coba lagi dengan jumlah modul/soal lebih sedikit.')
+
+def ai_generate_course(cfg,sources,mode='all',lessons_count=5,questions_count=5,instructions='',existing_lessons=None):
+    """Draft a course from source documents. Returns a dict for the builder form; nothing is saved.
+
+    sources: list of (label, text, material_id_or_None). mode: all | lessons | quiz.
+    """
+    comps={c.code:c for c in Competency.objects.all().order_by('code')}
+    budget=24000//max(1,len(sources)) if sources else 0
+    src_text='\n\n'.join(f'[SUMBER {i+1}] {label}\n{text[:budget]}' for i,(label,text,_) in enumerate(sources))
+    if mode=='quiz' and existing_lessons:
+        src_text+='\n\n[MODUL KELAS SAAT INI]\n'+'\n\n'.join(f'{l.get("title","")}\n{l.get("body","")}' for l in existing_lessons)[:12000]
+    if not src_text.strip(): raise ValueError('Sumber materi kosong. Pilih materi, unggah berkas, atau tempel teks silabus.')
+    lesson_spec=('"lessons":[{"title":"judul modul","body":"isi bacaan 3-6 paragraf dipisah baris kosong, berisi penjelasan, langkah kerja, dan poin keselamatan sesuai sumber","source":1}],' if mode in ('all','lessons') else '')
+    quiz_spec=('"quiz":[{"question":"pertanyaan","options":["A","B","C","D"],"answer":0}],' if mode in ('all','quiz') else '')
+    info_spec=('"title":"judul kelas","description":"2-3 kalimat ruang lingkup dan hasil belajar","category":"Teknis|HSE|Operasional|Kepemimpinan","duration_minutes":45,"competencies":["KODE"],' if mode=='all' else '')
+    asks=[]
+    if mode in ('all','lessons'): asks.append(f'tepat {lessons_count} modul berurutan dari dasar ke lanjut')
+    if mode in ('all','quiz'): asks.append(f'tepat {questions_count} soal pilihan ganda (4 pilihan, satu jawaban benar, "answer" = indeks 0-3 pilihan benar, posisi jawaban benar bervariasi)')
+    prompt=(
+        'Susun pelatihan untuk teknisi berdasarkan SUMBER berikut. Buat '+' dan '.join(asks)+'.\n'
+        'Gunakan Bahasa Indonesia. Isi harus bersumber dari dokumen; jangan mengarang angka, standar, atau prosedur yang tidak ada di sumber. '
+        '"source" pada modul = nomor SUMBER yang paling banyak dipakai.\n'
+        +(f'Instruksi tambahan dari pengelola: {instructions}\n' if instructions else '')
+        +'Balas HANYA dengan JSON valid berbentuk:\n{'+info_spec+lesson_spec+quiz_spec+'"note":"catatan singkat bila sumber kurang lengkap"}\n\n'
+        +(f'DAFTAR KOMPETENSI (pilih maksimal 4 kode yang relevan):\n'+'\n'.join(f'{c.code}: {c.name}' for c in comps.values())+'\n\n' if mode=='all' else '')
+        +src_text
+    )
+    raw=call_sumopod(cfg.base_url,cfg.api_key,cfg.model,[
+        {'role':'system','content':'Anda perancang kurikulum pelatihan teknik fasilitas gedung. Jawab hanya dalam JSON valid tanpa penjelasan tambahan.'},
+        {'role':'user','content':prompt}
+    ],timeout=170,max_tokens=16000)
+    data=_json_object(raw)
+    out={'note':str(data.get('note') or '').strip()[:500]}
+    if mode=='all':
+        out['title']=str(data.get('title') or '').strip()[:250]
+        out['description']=str(data.get('description') or '').strip()[:2000]
+        out['category']=str(data.get('category') or 'Teknis').strip()[:100] or 'Teknis'
+        try: out['duration_minutes']=max(5,min(600,int(data.get('duration_minutes') or 45)))
+        except (TypeError,ValueError): out['duration_minutes']=45
+        out['competencies']=[comps[c].id for c in dict.fromkeys(str(x).strip().upper() for x in (data.get('competencies') or [])) if c in comps][:4]
+    if mode in ('all','lessons'):
+        lessons=[]
+        for item in (data.get('lessons') or [])[:20]:
+            if not isinstance(item,dict): continue
+            title=str(item.get('title') or '').strip()[:250]; body=str(item.get('body') or '').strip()
+            if not title or not body: continue
+            lesson={'title':title,'body':body}
+            try: src=sources[int(item.get('source'))-1]
+            except (TypeError,ValueError,IndexError): src=None
+            if src and src[2]: lesson['material']=src[2]
+            lessons.append(lesson)
+        if not lessons: raise ValueError('AI tidak menghasilkan modul yang valid. Coba lagi.')
+        out['lessons']=lessons
+    if mode in ('all','quiz'):
+        quiz=[]
+        for item in (data.get('quiz') or [])[:30]:
+            if not isinstance(item,dict): continue
+            q=str(item.get('question') or '').strip(); opts=[str(o).strip() for o in (item.get('options') or []) if str(o).strip()][:4]
+            try: ans=int(item.get('answer'))
+            except (TypeError,ValueError): continue
+            if q and len(opts)>=2 and 0<=ans<len(opts): quiz.append({'question':q[:500],'options':[o[:300] for o in opts],'answer':ans})
+        if not quiz: raise ValueError('AI tidak menghasilkan soal kuis yang valid. Coba lagi.')
+        out['quiz']=quiz
+    return out
+
 def ai_mapping(material,text,cfg):
     comps={c.code:c for c in Competency.objects.all().order_by('code')}
     comp_lines='\n'.join(f'{c.code}: {c.name} ({c.domain})' for c in comps.values())
@@ -72,7 +152,7 @@ def ai_mapping(material,text,cfg):
     raw=call_sumopod(cfg.base_url,cfg.api_key,cfg.model,[
         {'role':'system','content':'Anda asisten pemetaan kompetensi teknik. Jawab hanya dalam JSON valid tanpa penjelasan tambahan.'},
         {'role':'user','content':prompt}
-    ])
+    ],max_tokens=4000)
     match=re.search(r'\{[\s\S]*\}',raw)
     if not match: raise ValueError('Output AI bukan JSON valid.')
     parsed=json.loads(match.group(0))
