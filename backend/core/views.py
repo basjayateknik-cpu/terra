@@ -509,7 +509,7 @@ class AttendanceViewSet(viewsets.ModelViewSet):
         except Exception as e:
             raise ValidationError(str(e))
 
-WO_DONE_STATUSES={'completed','complete','selesai','done','closed','accepted','finished','finish'}
+WO_DONE_STATUSES={'completed','complete','selesai','done','closed','accepted','finished','finish','solved','resolved'}
 
 def _wo_is_completed(status_val):
     # Exact match: substring matching counted "Incomplete"/"Not Done" as done.

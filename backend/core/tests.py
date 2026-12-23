@@ -338,8 +338,8 @@ class TeraBusinessTests(APITestCase):
         self.assertEqual(set(list_res.data[0]['employee_ids']),{self.worker.id,self.other.id})
     def test_wo_status_exact_match(self):
         from .views import _wo_is_completed
-        for s in ['Completed','DONE','closed','accepted','Selesai']: self.assertTrue(_wo_is_completed(s),s)
-        for s in ['Incomplete','Not Done','Undone','In Progress','open','']: self.assertFalse(_wo_is_completed(s),s)
+        for s in ['Completed','Solved','SOLVED','resolved','DONE','closed','accepted','Selesai']: self.assertTrue(_wo_is_completed(s),s)
+        for s in ['Incomplete','Not Done','Undone','Unsolved','In Progress','open','']: self.assertFalse(_wo_is_completed(s),s)
     def test_login_lockout_is_per_username(self):
         from django.core.cache import cache
         cache.clear();c=Client()
